@@ -53,7 +53,12 @@ const value = (name) => {
 };
 
 const dryRun = flag("dry-run");
-const token = process.env["SUPABASE_ACCESS_TOKEN"];
+// Tål både "sbp_..." och en hel rad kopierad rakt ur .env ("SUPABASE_ACCESS_TOKEN=sbp_...").
+const token = (process.env["SUPABASE_ACCESS_TOKEN"] ?? "")
+  .trim()
+  .replace(/^SUPABASE_ACCESS_TOKEN\s*=\s*/i, "")
+  .replace(/^["']([\s\S]*)["']$/, "$1")
+  .trim();
 
 const fail = (message) => {
   console.error(`\n✖ ${message}\n`);
@@ -212,9 +217,10 @@ async function api(ref, method, body) {
     }
     if (res.status === 403) {
       fail(
-        `Token får läsa men inte skriva (HTTP 403). --dry-run fungerar med en read-only-token, men för ` +
-          `att spara krävs en token med scopen auth:write (behörigheterna auth_config_write och ` +
-          `project_admin_write), eller samma ändringar för hand i dashboarden (se README). ${detail}`,
+        `Supabase nekade behörighet (HTTP 403). Antingen är token read-only, eller så är kontot som ` +
+          `token tillhör inte Owner/Admin i projektets organisation – Management API kräver det för ` +
+          `auth-konfigurationen. Skapa token med ett Owner/Admin-konto, eller gör samma ändringar för ` +
+          `hand i dashboarden (se README). ${detail}`,
       );
     }
     fail(`Supabase svarade HTTP ${res.status}: ${detail || "(inget felmeddelande)"}`);
