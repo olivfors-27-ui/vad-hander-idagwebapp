@@ -17,7 +17,7 @@
 // Flaggor:
 //   --dry-run                visa ändringarna utan att spara
 //   --ref <projektref>       annars SUPABASE_PROJECT_REF eller supabase/config.toml
-//   --app-url <url[,url]>    annars APP_URL, annars https://hander.pages.dev
+//   --app-url <url[,url]>    annars APP_URL, annars https://tagalongwith.me
 //   --sender-name <namn>     avsändarnamn, standard "Tagalong" när SMTP sätts
 //
 // Egen SMTP (så mejlet inte kommer från Supabases testavsändare):
@@ -76,7 +76,7 @@ async function projectRef() {
 const trimOrigin = (url) => url.trim().replace(/\/+$/, "");
 
 function appOrigins() {
-  const raw = value("app-url") ?? process.env["APP_URL"] ?? "https://hander.pages.dev";
+  const raw = value("app-url") ?? process.env["APP_URL"] ?? "https://tagalongwith.me";
   const list = raw
     .split(",")
     .map(trimOrigin)
@@ -90,6 +90,10 @@ const PATHS = ["/auth/callback", "/valkommen"];
 
 // Adresser för lokal utveckling (dev-servern kör på 4173, 3000 är Supabases standard).
 const DEV_ORIGINS = ["http://localhost:4173", "http://127.0.0.1:4173", "http://localhost:3000"];
+
+// Cloudflare Pages-adressen projektet också svarar på – den ska fortsätta fungera
+// även om appens kanoniska adress är en egen domän.
+const PLATFORM_ORIGINS = ["https://hander.pages.dev"];
 
 // Host och port för de vanligaste leverantörerna.
 const SMTP_PRESETS = {
@@ -156,6 +160,12 @@ function entriesFor(origin) {
   if (origin.endsWith(".pages.dev")) {
     entries.push(`${origin.replace("://", "://*.")}/**`);
   }
+  // Egen domän: www-varianten ska också gå att landa på.
+  const isLocal = /^http:\/\/(localhost|127\.0\.0\.1)/.test(origin);
+  if (!origin.endsWith(".pages.dev") && !isLocal && !origin.includes("://www.")) {
+    const www = origin.replace("://", "://www.");
+    entries.push(www, `${www}/**`);
+  }
   return entries;
 }
 
@@ -164,7 +174,7 @@ function buildAllowList(current, origins) {
     .split(",")
     .map((e) => e.trim())
     .filter(Boolean);
-  const wanted = [...origins, ...DEV_ORIGINS].flatMap(entriesFor);
+  const wanted = [...origins, ...PLATFORM_ORIGINS, ...DEV_ORIGINS].flatMap(entriesFor);
   const seen = new Set();
   const merged = [];
   for (const entry of [...existing, ...wanted]) {

@@ -111,13 +111,13 @@ SUPABASE_ACCESS_TOKEN=sbp_... bun run auth:setup             # spara
 
 `auth:setup` (`scripts/configure-supabase-auth.mjs`) sätter Site URL till appens
 publika adress, lägger till `<adress>`, `<adress>/auth/callback`,
-`<adress>/valkommen`, `<adress>/**`, förhandsvisningsdomäner på `pages.dev` samt
-`localhost:4173`/`127.0.0.1:4173` för lokal utveckling. Den skriver också in
-ämnesraden *Bekräfta ditt konto på Tagalong* och mallen i
-`supabase/email-templates/bekrafta-konto.html`.
+`<adress>/valkommen`, `<adress>/**`, `www`-varianten, `hander.pages.dev` med
+förhandsvisningsdomäner på `pages.dev` samt `localhost:4173`/`127.0.0.1:4173` för
+lokal utveckling. Den skriver också in ämnesraden *Bekräfta ditt konto på
+Tagalong* och mallen i `supabase/email-templates/bekrafta-konto.html`.
 
-Annan adress än standard (`https://hander.pages.dev`, som läses från
-`supabase/config.toml` för projektref):
+Annan adress än standard (`https://tagalongwith.me`, som också är appens
+kanoniska adress – projektref läses från `supabase/config.toml`):
 
 ```bash
 SUPABASE_ACCESS_TOKEN=sbp_... bun run auth:setup --app-url https://tagalong.se
