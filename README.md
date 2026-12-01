@@ -139,8 +139,8 @@ SUPABASE_ACCESS_TOKEN=sbp_... bun run auth:setup \
   --smtp gmail --smtp-from du@gmail.com --smtp-pass-file ~/.secrets/gmail-app-losenord
 ```
 
-`--smtp` känner igen `gmail`, `resend` och `outlook` och fyller då i host och
-port; annars anger du `--smtp-host`/`--smtp-port` själv. `--smtp-user` är
+`--smtp` känner igen `gmail`, `resend`, `outlook` och `brevo` och fyller då i host
+och port; annars anger du `--smtp-host`/`--smtp-port` själv. `--smtp-user` är
 användarnamnet hos leverantören (standard: samma som `--smtp-from`) och
 avsändarnamnet blir *Tagalong* om du inte anger `--sender-name`. Lösenordet kan
 ochå läsas från `SMTP_PASS`, men en fil är säkrare. Skriptet skriver aldrig ut

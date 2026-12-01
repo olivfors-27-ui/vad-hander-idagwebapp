@@ -22,7 +22,7 @@
 //
 // Egen SMTP (så mejlet inte kommer från Supabases testavsändare):
 //
-//   --smtp <gmail|resend|outlook>   fyller host och port automatiskt
+//   --smtp <gmail|resend|outlook|brevo>   fyller host och port automatiskt
 //   --smtp-from <adress>            avsändaradressen (smtp_admin_email)
 //   --smtp-user <användare>         standard: samma som --smtp-from
 //   --smtp-host <host>              om leverantören inte finns som förval
@@ -105,6 +105,11 @@ const SMTP_PRESETS = {
   gmail: { host: "smtp.gmail.com", port: 465, hint: "Gmail kräver app-lösenord (16 tecken), inte kontolösenordet." },
   resend: { host: "smtp.resend.com", port: 465, hint: "Resend: användarnamn är ordet \"resend\" och lösenordet är API-nyckeln (re_...)." },
   outlook: { host: "smtp-mail.outlook.com", port: 587 },
+  brevo: {
+    host: "smtp-relay.brevo.com",
+    port: 465,
+    hint: 'Brevo: användarnamnet är SMTP-login från Settings → SMTP & API, lösenordet är en SMTP key (inte API-nyckeln).',
+  },
 };
 
 async function smtpPassword() {
@@ -153,7 +158,7 @@ async function smtpConfig() {
         "  Undvik --smtp-pass: det hamnar i shell-historiken.",
     );
   }
-  if (preset?.hint && pass.length !== 16 && presetName === "gmail") console.log(`ℹ ${preset.hint}`);
+  if (preset?.hint && (presetName !== "gmail" || pass.length !== 16)) console.log(`ℹ ${preset.hint}`);
   if (presetName === "resend" && user !== "resend") console.log('ℹ Resend: --smtp-user ska vara ordet "resend".');
 
   return { from, host, port, user, pass };
