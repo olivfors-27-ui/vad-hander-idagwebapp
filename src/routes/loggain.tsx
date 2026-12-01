@@ -224,7 +224,7 @@ function LoginPage() {
 
               <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
                 {mode === "register"
-                  ? "Du får ett mejl med en bekräftelselänk. Efter det loggar du in som vanligt."
+                  ? "Du får ett mejl från Tagalong med en bekräftelselänk (avsändaren kan stå som Supabase Auth – det är vårt mejl). Kolla skräpposten om det dröjer."
                   : "Har du inget konto? Byt till \"Skapa konto\" ovan."}
               </p>
             </form>

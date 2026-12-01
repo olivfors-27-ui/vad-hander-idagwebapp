@@ -11,6 +11,7 @@
     "geocode:places": "bun scripts/geocode-places.ts",
     "images:places": "bun scripts/fetch-place-images.ts",
     "verify:images": "bun scripts/verify-place-images.ts",
+    "auth:setup": "node scripts/configure-supabase-auth.mjs",
     "build:places": "bun scripts/build-place-coordinates.ts",
     "verify:places": "bun scripts/verify-place-coordinates.ts",
     "preview": "vite preview",
