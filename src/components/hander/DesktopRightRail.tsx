@@ -7,9 +7,9 @@ import type { EventItem } from "@/lib/hander-data";
 
 const INFO = {
   om: {
-    title: "Om Händer",
+    title: "Om Tagalong",
     body: [
-      "Händer samlar events, fester och platser i Stockholm på en karta.",
+      "Tagalong samlar events, fester och platser i Stockholm på en karta.",
       "Publika event granskas av moderatorer innan de visas. Privata event delas med en inbjudningslänk och kräver inget konto för att svara.",
     ],
   },
@@ -147,7 +147,7 @@ export function DesktopRightRail() {
             </button>
           ))}
         </nav>
-        <p>© {new Date().getFullYear()} Händer · Stockholm</p>
+        <p>© {new Date().getFullYear()} Tagalong · Stockholm</p>
       </footer>
 
       {info && (

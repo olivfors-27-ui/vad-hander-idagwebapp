@@ -10,9 +10,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/installningar")({
   head: () => ({
     meta: [
-      { title: "Inställningar – Händer" },
-      { name: "description", content: "Profil, notiser och konto för ditt Händer-konto." },
-      { property: "og:title", content: "Inställningar – Händer" },
+      { title: "Inställningar – Tagalong" },
+      { name: "description", content: "Profil, notiser och konto för ditt Tagalong-konto." },
+      { property: "og:title", content: "Inställningar – Tagalong" },
     ],
   }),
   component: SettingsPage,

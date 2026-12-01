@@ -48,16 +48,11 @@ function rememberSearch(term: string) {
 
 function AppLogo({ expanded }: { expanded: boolean }) {
   return (
-    <Link to="/" className="hander-logo" aria-label="Händer – till start">
-      <span className="hander-logo-mark" aria-hidden>
-        H
-      </span>
-      {expanded && (
-        <span className="min-w-0">
-          <span className="block truncate font-display text-lg font-extrabold leading-tight">
-            Händer
-          </span>
-        </span>
+    <Link to="/" className="hander-logo" aria-label="Tagalong – till start">
+      {expanded ? (
+        <img src="/tagalong-logo-ink.png" alt="Tagalong" className="hander-logo-wordmark" />
+      ) : (
+        <img src="/tagalong-mark.png" alt="Tagalong" className="hander-logo-mark-img" />
       )}
     </Link>
   );

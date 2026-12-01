@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Bookmark, CalendarHeart, List, MapPin, Share2, X } from "lucide-react";
+import { Bookmark, CalendarHeart, Globe, List, MapPin, Share2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AppShell } from "@/components/hander/AppShell";
@@ -8,7 +8,7 @@ import { FilterButton, FilterSheet, QuickFilters, SortBar } from "@/components/h
 import { MapCanvas } from "@/components/hander/MapCanvas";
 import { ShareSheet } from "@/components/hander/ShareSheet";
 import { SourceTabs } from "@/components/hander/SourceTabs";
-import type { SourceTab } from "@/lib/event-source";
+import { isTemporaryEvent, type SourceTab } from "@/lib/event-source";
 import {
   CATEGORY_GRADIENT,
   PLACE_TYPES,
@@ -33,20 +33,50 @@ import { appUrl } from "@/lib/app-url";
 export const Route = createFileRoute("/karta")({
   head: () => ({
     meta: [
-      { title: "Karta – Händer" },
+      { title: "Karta – Tagalong" },
       { name: "description", content: "Se events och platser nära dig på kartan." },
-      { property: "og:title", content: "Karta – Händer" },
+      { property: "og:title", content: "Karta – Tagalong" },
       { property: "og:description", content: "Interaktiv karta med events och platser." },
     ],
   }),
   component: MapPage,
 });
 
+/**
+ * Temporär av/på-knapp: döljer eller visar eventen som hämtas från Visit
+ * Stockholms API. Ligger bredvid filterknappen på både mobil och desktop.
+ */
+function ApiEventsToggle({ on, onChange }: { on: boolean; onChange: (next: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label="Event från Visit Stockholms API"
+      title={
+        on
+          ? "Visit Stockholms API-event visas – tryck för att dölja dem"
+          : "Visit Stockholms API-event är dolda – tryck för att visa dem"
+      }
+      onClick={() => onChange(!on)}
+      className={cn(
+        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border shadow-[var(--shadow-card)] transition-colors",
+        on
+          ? "border-transparent bg-[#627BD8] text-white"
+          : "border-border bg-card text-muted-foreground",
+      )}
+    >
+      <Globe className="h-4 w-4" />
+    </button>
+  );
+}
+
 function MapPage() {
   const store = useHander();
   const navigate = useNavigate();
   const [filters, setFilters] = useState<Filters>(defaultFilters);
   const [source, setSource] = useState<SourceTab>("bada");
+  const [showApiEvents, setShowApiEvents] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [view, setView] = useState<"karta" | "lista">("karta");
   const [sort, setSort] = useState<SortMode>("relevans");
@@ -64,8 +94,12 @@ function MapPage() {
   );
   const all = useMemo(
     () =>
-      source === "fasta" ? [] : [...store.publicEvents, ...store.myPrivateEvents],
-    [store.publicEvents, store.myPrivateEvents, source],
+      source === "fasta"
+        ? []
+        : [...store.publicEvents, ...store.myPrivateEvents].filter(
+            (event) => showApiEvents || !isTemporaryEvent(event),
+          ),
+    [store.publicEvents, store.myPrivateEvents, source, showApiEvents],
   );
   const events = useMemo(() => sortEvents(filterEvents(all, filters), sort), [all, filters, sort]);
 
@@ -129,6 +163,7 @@ function MapPage() {
               </span>
             </button>
             <FilterButton filters={filters} onOpen={() => setSheetOpen(true)} />
+            <ApiEventsToggle on={showApiEvents} onChange={setShowApiEvents} />
           </div>
           <QuickFilters filters={filters} setFilters={setFilters} />
           <SourceTabs variant="mobile" className="mt-1" value={source} onChange={setSource} />
@@ -172,6 +207,7 @@ function MapPage() {
             <div className="pointer-events-auto space-y-2 rounded-3xl border border-white/70 bg-white/80 p-2 shadow-[0_12px_30px_-18px_rgba(23,32,42,0.55)] backdrop-blur-xl">
               <div className="flex items-center gap-2">
                 <FilterButton filters={filters} onOpen={() => setSheetOpen(true)} />
+                <ApiEventsToggle on={showApiEvents} onChange={setShowApiEvents} />
                 <button
                   type="button"
                   onClick={() => setView("lista")}
