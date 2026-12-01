@@ -125,9 +125,26 @@ SUPABASE_ACCESS_TOKEN=sbp_... bun run auth:setup --app-url https://tagalong.se
 
 Samma sak går att göra för hand: **Authentication → URL Configuration** (Site URL
 + Redirect URLs) och **Authentication → Emails → Confirm signup** (klistra in
-mallen). Vill du att avsändaren står som *Tagalong* i stället för Supabase krävs
-egen SMTP under **Authentication → SMTP Settings** – `--sender-name Tagalong`
-sätter namnet när SMTP är på plats.
+mallen).
+
+För att mejlet ska komma från en egen avsändare i stället för Supabases
+testavsändare – den når bara projektets egna medlemmar, två mejl i timmen –
+sätter skriptet även SMTP. Med Gmail räcker ett app-lösenord; lägg det i en fil
+så hamnar det aldrig i shell-historiken:
+
+```bash
+SUPABASE_ACCESS_TOKEN=sbp_... bun run auth:setup --dry-run \
+  --smtp gmail --smtp-from du@gmail.com --smtp-pass-file ~/.secrets/gmail-app-losenord
+SUPABASE_ACCESS_TOKEN=sbp_... bun run auth:setup \
+  --smtp gmail --smtp-from du@gmail.com --smtp-pass-file ~/.secrets/gmail-app-losenord
+```
+
+`--smtp` känner igen `gmail`, `resend` och `outlook` och fyller då i host och
+port; annars anger du `--smtp-host`/`--smtp-port` själv. `--smtp-user` är
+användarnamnet hos leverantören (standard: samma som `--smtp-from`) och
+avsändarnamnet blir *Tagalong* om du inte anger `--sender-name`. Lösenordet kan
+ochå läsas från `SMTP_PASS`, men en fil är säkrare. Skriptet skriver aldrig ut
+det – bara antal tecken.
 
 Efter ändringen: skicka ett **nytt** mejl. Länkar som redan skickats behåller sin
 gamla adress.

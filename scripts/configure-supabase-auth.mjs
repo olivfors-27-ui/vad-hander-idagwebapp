@@ -18,7 +18,22 @@
 //   --dry-run                visa ändringarna utan att spara
 //   --ref <projektref>       annars SUPABASE_PROJECT_REF eller supabase/config.toml
 //   --app-url <url[,url]>    annars APP_URL, annars https://hander.pages.dev
-//   --sender-name <namn>     avsändarnamn (kräver egen SMTP i Supabase)
+//   --sender-name <namn>     avsändarnamn, standard "Tagalong" när SMTP sätts
+//
+// Egen SMTP (så mejlet inte kommer från Supabases testavsändare):
+//
+//   --smtp <gmail|resend|outlook>   fyller host och port automatiskt
+//   --smtp-from <adress>            avsändaradressen (smtp_admin_email)
+//   --smtp-user <användare>         standard: samma som --smtp-from
+//   --smtp-host <host>              om leverantören inte finns som förval
+//   --smtp-port <port>              standard 465
+//   --smtp-pass-file <fil>          fil med lösenordet/app-lösenordet (rekommenderas)
+//
+//   SUPABASE_ACCESS_TOKEN=sbp_... bun run auth:setup --smtp gmail \
+//     --smtp-from du@gmail.com --smtp-pass-file ~/.secrets/gmail-app-losenord
+//
+// Lösenordet kan också sättas i SMTP_PASS, men en fil är säkrare: --smtp-pass
+// hamnar i shell-historiken och skrivs aldrig ut av skriptet.
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -75,6 +90,65 @@ const PATHS = ["/auth/callback", "/valkommen"];
 
 // Adresser för lokal utveckling (dev-servern kör på 4173, 3000 är Supabases standard).
 const DEV_ORIGINS = ["http://localhost:4173", "http://127.0.0.1:4173", "http://localhost:3000"];
+
+// Host och port för de vanligaste leverantörerna.
+const SMTP_PRESETS = {
+  gmail: { host: "smtp.gmail.com", port: 465, hint: "Gmail kräver app-lösenord (16 tecken), inte kontolösenordet." },
+  resend: { host: "smtp.resend.com", port: 465, hint: "Resend: användarnamn är ordet \"resend\" och lösenordet är API-nyckeln (re_...)." },
+  outlook: { host: "smtp-mail.outlook.com", port: 587 },
+};
+
+async function smtpPassword() {
+  const file = value("smtp-pass-file");
+  if (file) {
+    const resolved = path.resolve(file.replace(/^~(?=\/)/, process.env["HOME"] ?? "~"));
+    return readFile(resolved, "utf8")
+      .then((text) => text.trim())
+      .catch(() => fail(`Kan inte läsa lösenordsfilen ${file}.`));
+  }
+  return (process.env["SMTP_PASS"] ?? value("smtp-pass") ?? "").trim();
+}
+
+// Läser SMTP-flaggorna. Returnerar null om ingen SMTP-flagga användes.
+async function smtpConfig() {
+  const presetName = value("smtp");
+  const from = (value("smtp-from") ?? process.env["SMTP_FROM"] ?? "").trim();
+  const hostArg = value("smtp-host");
+  const portArg = value("smtp-port");
+  const user = (value("smtp-user") ?? process.env["SMTP_USER"] ?? from).trim();
+  const wantsSmtp =
+    Boolean(presetName || from || hostArg || portArg) ||
+    Boolean(value("smtp-pass-file") ?? value("smtp-pass") ?? process.env["SMTP_PASS"]);
+  if (!wantsSmtp) return null;
+
+  const preset = presetName ? SMTP_PRESETS[presetName] : undefined;
+  if (presetName && !preset) {
+    fail(`Okänt --smtp-värde \"${presetName}\". Använd gmail, resend eller outlook, eller sätt --smtp-host/--smtp-port.`);
+  }
+
+  if (!from) fail("--smtp-from saknas: avsändarens mejladress, t.ex. --smtp-from du@gmail.com");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(from)) fail(`\"${from}\" ser inte ut som en mejladress (--smtp-from).`);
+
+  const host = hostArg ?? preset?.host;
+  if (!host) fail("--smtp-host saknas. Använd --smtp gmail|resend|outlook eller ange --smtp-host själv.");
+
+  const port = Number(portArg ?? preset?.port ?? 465);
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) fail("--smtp-port måste vara ett portnummer, t.ex. 465.");
+
+  if (!user) fail("--smtp-user saknas (användarnamnet hos leverantören).");
+
+  const pass = await smtpPassword();
+  if (!pass) {
+    fail(
+      "SMTP-lösenord saknas. Lägg det i en fil och kör --smtp-pass-file <fil> (eller sätt SMTP_PASS).\n" +
+        "  Undvik --smtp-pass: det hamnar i shell-historiken.",
+    );
+  }
+  if (preset?.hint && pass.length !== 16 && presetName === "gmail") console.log(`ℹ ${preset.hint}`);
+  if (presetName === "resend" && user !== "resend") console.log('ℹ Resend: --smtp-user ska vara ordet "resend".');
+
+  return { from, host, port, user, pass };
+}
 
 function entriesFor(origin) {
   const entries = [origin, ...PATHS.map((p) => origin + p), `${origin}/**`];
@@ -139,6 +213,9 @@ async function api(ref, method, body) {
 }
 
 async function main() {
+  // SMTP-flaggorna valideras först, så att rena skrivfel syns även utan token.
+  const smtp = await smtpConfig();
+
   if (!token) {
     fail(
       "SUPABASE_ACCESS_TOKEN saknas.\n" +
@@ -160,6 +237,7 @@ async function main() {
   const current = await api(ref, "GET");
   const allowList = buildAllowList(current["uri_allow_list"], origins);
 
+  const senderName = value("sender-name") ?? (smtp ? "Tagalong" : undefined);
   const body = {
     site_url: origins[0],
     uri_allow_list: allowList.join(","),
@@ -167,8 +245,14 @@ async function main() {
     mailer_templates_confirmation_content: template,
   };
 
-  const senderName = value("sender-name");
   if (senderName) body["smtp_sender_name"] = senderName;
+  if (smtp) {
+    body["smtp_admin_email"] = smtp.from;
+    body["smtp_host"] = smtp.host;
+    body["smtp_port"] = String(smtp.port);
+    body["smtp_user"] = smtp.user;
+    body["smtp_pass"] = smtp.pass;
+  }
 
   console.log("\nÄndringar:");
   console.log(`  Site URL:       ${current["site_url"] ?? "(saknas)"}  →  ${body.site_url}`);
@@ -177,6 +261,13 @@ async function main() {
   console.log(`  Ämnesrad:       ${current["mailer_subjects_confirmation"] ?? "(standard)"}  →  ${SUBJECT}`);
   console.log(`  Mall:           ${current["mailer_templates_confirmation_content"] ? "ersätts" : "läggs till"}`);
   if (senderName) console.log(`  Avsändarnamn:   ${senderName}`);
+  if (smtp) {
+    console.log(`  SMTP:           ${smtp.host}:${smtp.port}`);
+    console.log(`                  användare ${smtp.user}, avsändare ${smtp.from}`);
+    console.log(`                  lösenord ${"•".repeat(Math.min(smtp.pass.length, 12))} (${smtp.pass.length} tecken)`);
+  } else {
+    console.log("  SMTP:           (lämnas orört – Supabases testavsändare)");
+  }
 
   if (dryRun) {
     console.log("\n(dry-run – inget sparades)\n");
@@ -188,6 +279,11 @@ async function main() {
   console.log(`  Site URL: ${updated["site_url"]}`);
   console.log(`  Redirect URLs: ${updated["uri_allow_list"]}`);
   console.log(`  Ämnesrad: ${updated["mailer_subjects_confirmation"]}`);
+  if (updated["smtp_host"]) {
+    console.log(
+      `  SMTP: ${updated["smtp_host"]}:${updated["smtp_port"]} (avsändare ${updated["smtp_admin_email"]})`,
+    );
+  }
   console.log(
     "\nSkicka ett nytt bekräftelsemejl (gamla länkar behåller sin adress) och öppna det på mobilen.\n",
   );
