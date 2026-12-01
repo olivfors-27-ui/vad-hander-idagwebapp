@@ -120,10 +120,17 @@ async function api(ref, method, body) {
   }
   if (!res.ok) {
     const detail = data?.message ?? data?.error ?? text ?? "";
-    if (res.status === 401 || res.status === 403) {
+    if (res.status === 401) {
       fail(
-        `Supabase nekade åtkomst (HTTP ${res.status}). Kontrollera att SUPABASE_ACCESS_TOKEN är ` +
-          `en giltig personal access token med behörighet för projektet. ${detail}`,
+        `Token avvisades (HTTP 401). Kopiera hela token från ` +
+          `https://supabase.com/dashboard/account/tokens – "sbp_..." i exemplet är en platshållare. ${detail}`,
+      );
+    }
+    if (res.status === 403) {
+      fail(
+        `Token får läsa men inte skriva (HTTP 403). --dry-run fungerar med en read-only-token, men för ` +
+          `att spara krävs en token med scopen auth:write (behörigheterna auth_config_write och ` +
+          `project_admin_write), eller samma ändringar för hand i dashboarden (se README). ${detail}`,
       );
     }
     fail(`Supabase svarade HTTP ${res.status}: ${detail || "(inget felmeddelande)"}`);
