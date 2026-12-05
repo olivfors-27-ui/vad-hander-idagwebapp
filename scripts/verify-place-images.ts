@@ -1,47 +1,26 @@
 /**
- * Kontrollerar att varje bild i scripts/place-images.json svarar med en riktig
- * bild (image/*) och skriver om cachen utan de som är blockerade eller trasiga,
- * så att ingen plats visar en tom yta. Kör om efter varje bildhämtning:
+ * Kontrollerar att varje bild i bildcacharna svarar med en riktig bild
+ * (image/*) och skriver bort de som är blockerade eller trasiga, så att ingen
+ * plats visar en tom yta. Kör om efter varje bildhämtning:
  *
  *   bun run verify:images
  *
  * Först HEAD, sedan en liten GET (Range) – en del servrar nekar HEAD men
  * levererar bilden ändå.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  readSiteCache,
+  readWikiCache,
+  writeSiteCache,
+  writeWikiCache,
+  writeCuratedImages,
+  type SiteCache,
+  type WikiCache,
+} from "./write-curated-images";
 
-const CACHE_PATH = "scripts/place-images.json";
-const OUT_PATH = "src/lib/curated-images.ts";
 const USER_AGENT = "HanderApp/1.0 (Stockholm event map)";
 const TIMEOUT_MS = 12000;
 const CONCURRENCY = 10;
-
-type Cache = Record<string, string>;
-
-const readCache = (): Cache => {
-  if (!existsSync(CACHE_PATH)) return {};
-  try {
-    return JSON.parse(readFileSync(CACHE_PATH, "utf8")) as Cache;
-  } catch {
-    return {};
-  }
-};
-
-const sortCache = (input: Cache): Cache =>
-  Object.fromEntries(Object.entries(input).sort(([a], [b]) => a.localeCompare(b, "sv")));
-
-const writeModule = (cache: Cache) => {
-  writeFileSync(CACHE_PATH, `${JSON.stringify(cache, null, 2)}\n`);
-  writeFileSync(
-    OUT_PATH,
-    `/**
- * Förhandsbilder per fast plats, genererad av scripts/fetch-place-images.ts.
- * Platser som saknas här ritas med sin kategorifärg i stället.
- */
-export const CURATED_IMAGES: Record<string, string> = ${JSON.stringify(cache, null, 2)};
-`,
-  );
-};
 
 /** Sant när URL:en svarar 200 med en bild. */
 const servesImage = async (url: string): Promise<boolean> => {
@@ -67,31 +46,47 @@ const servesImage = async (url: string): Promise<boolean> => {
   return false;
 };
 
-const cache = readCache();
-const entries = Object.entries(cache);
-const queue = [...entries];
-const broken: string[] = [];
-
-const worker = async (): Promise<void> => {
-  for (;;) {
-    const entry = queue.shift();
-    if (!entry) return;
-    const [name, url] = entry;
-    if (!(await servesImage(url))) broken.push(name);
-  }
+const check = async <T>(
+  entries: [string, T][],
+  urlOf: (entry: T) => string,
+): Promise<{ kept: [string, T][]; broken: [string, string][] }> => {
+  const queue = [...entries];
+  const broken: [string, string][] = [];
+  const worker = async (): Promise<void> => {
+    for (;;) {
+      const entry = queue.shift();
+      if (!entry) return;
+      const url = urlOf(entry[1]);
+      if (!(await servesImage(url))) broken.push([entry[0], url]);
+    }
+  };
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  const brokenNames = new Set(broken.map(([name]) => name));
+  return { kept: entries.filter(([name]) => !brokenNames.has(name)), broken };
 };
 
-await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+const sortKeys = <T>(input: Record<string, T>): Record<string, T> =>
+  Object.fromEntries(Object.entries(input).sort(([a], [b]) => a.localeCompare(b, "sv")));
 
-const brokenSet = new Set(broken);
-const clean = sortCache(
-  Object.fromEntries(entries.filter(([name]) => !brokenSet.has(name))),
-);
+const site: SiteCache = readSiteCache();
+const wiki: WikiCache = readWikiCache();
+const siteEntries = Object.entries(site);
+const wikiEntries = Object.entries(wiki);
 
-writeModule(clean);
+console.log(`Kontrollerar ${siteEntries.length} sajtbilder och ${wikiEntries.length} Wikimediasbilder.`);
 
-console.log(`Kontrollerade ${entries.length} bildlänkar.`);
-console.log(`Föll bort: ${broken.length} (kvar: ${Object.keys(clean).length})`);
-for (const name of broken.sort((a, b) => a.localeCompare(b, "sv"))) {
-  console.log(`  - ${name} → ${cache[name]?.slice(0, 80)}`);
+const siteResult = await check(siteEntries, (url) => url);
+const wikiResult = await check(wikiEntries, (entry) => entry.src);
+
+writeSiteCache(sortKeys(Object.fromEntries(siteResult.kept)));
+writeWikiCache(sortKeys(Object.fromEntries(wikiResult.kept)));
+writeCuratedImages();
+
+const total = siteEntries.length + wikiEntries.length;
+const dropped = siteResult.broken.length + wikiResult.broken.length;
+console.log(`Kontrollerade ${total} bildlänkar.`);
+console.log(`Föll bort: ${dropped} (egen sajt ${siteResult.broken.length}, Wikimedia ${wikiResult.broken.length})`);
+console.log(`Kvar: ${siteResult.kept.length} + ${wikiResult.kept.length} = ${siteResult.kept.length + wikiResult.kept.length}`);
+for (const [name, url] of [...siteResult.broken, ...wikiResult.broken].sort(([a], [b]) => a.localeCompare(b, "sv"))) {
+  console.log(`  - ${name} → ${url.slice(0, 80)}`);
 }

@@ -219,6 +219,22 @@
   display: grid;
   gap: 14px;
 }
+.place-sheet-media-wrap {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+.place-sheet-credit {
+  font-size: 10px;
+  line-height: 1.35;
+  color: rgba(42, 36, 33, 0.62);
+}
+.place-sheet-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .place-sheet-media {
   position: relative;
   height: 160px;
@@ -1538,9 +1554,14 @@
     margin-inline: auto;
     height: calc(100vh - 4.5rem);
   }
-  .place-sheet-media {
+  .place-sheet-media-wrap {
     height: 100%;
     min-height: 22rem;
+  }
+  .place-sheet-media {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
     border-radius: 20px;
   }
   .place-sheet-body {

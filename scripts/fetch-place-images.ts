@@ -1,6 +1,6 @@
 /**
  * Hämtar en förhandsbild (og:image) från varje fast plats egen sajt och skriver
- * src/lib/curated-images.ts. Platser utan träff behåller sin färgade yta.
+ * src/lib/curated-images.ts via den delade skrivaren.
  *
  *   bun run images:places
  *
@@ -9,11 +9,14 @@
  * och stockholm.se hoppas över – de skulle ge samma bild till hundratals
  * platser, och Instagram blockerar oss ändå.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { CURATED_VENUES } from "../src/lib/event-source";
+import {
+  readSiteCache,
+  writeSiteCache,
+  writeCuratedImages,
+  type SiteCache,
+} from "./write-curated-images";
 
-const CACHE_PATH = "scripts/place-images.json";
-const OUT_PATH = "src/lib/curated-images.ts";
 const USER_AGENT = "HanderApp/1.0 (Stockholm event map)";
 const TIMEOUT_MS = 9000;
 const CONCURRENCY = 12;
@@ -38,17 +41,6 @@ const SKIP_HOSTS = new Set([
 /** Bilder som uppenbart är logotyper eller platshållare. */
 const BAD_IMAGE =
   /(logo|logotyp|placeholder|favicon|sprite|pixel|spacer|og[-_]image|og[-_]default|share[-_]?image|social[-_]?share|styleguide|fallback)/i;
-
-type Cache = Record<string, string>;
-
-const readCache = (): Cache => {
-  if (!existsSync(CACHE_PATH)) return {};
-  try {
-    return JSON.parse(readFileSync(CACHE_PATH, "utf8")) as Cache;
-  } catch {
-    return {};
-  }
-};
 
 const absoluteUrl = (raw: string, base: string): string | null => {
   try {
@@ -101,33 +93,6 @@ const isSkipped = (url: string): boolean => {
   }
 };
 
-const writeModule = (cache: Cache) => {
-  const sorted = Object.fromEntries(
-    Object.entries(cache).sort(([a], [b]) => a.localeCompare(b, "sv")),
-  );
-  writeFileSync(
-    OUT_PATH,
-    `/**
- * Förhandsbilder per fast plats, genererad av scripts/fetch-place-images.ts.
- * Platser som saknas här ritas med sin kategorifärg i stället.
- */
-export const CURATED_IMAGES: Record<string, string> = ${JSON.stringify(sorted, null, 2)};
-`,
-  );
-};
-
-const cache = readCache();
-const pending = CURATED_VENUES.filter(
-  (venue) => venue.url && !cache[venue.name] && !isSkipped(venue.url),
-);
-
-console.log(
-  `${CURATED_VENUES.length} platser, ${Object.keys(cache).length} har bild, ${pending.length} att försöka med.`,
-);
-
-let done = 0;
-let found = 0;
-
 /** Startsidan är ofta den enda sidan som har en og:image. */
 const homepageOf = (url: string): string | null => {
   try {
@@ -140,6 +105,18 @@ const homepageOf = (url: string): string | null => {
     return null;
   }
 };
+
+const cache: SiteCache = readSiteCache();
+const pending = CURATED_VENUES.filter(
+  (venue) => venue.url && !cache[venue.name] && !isSkipped(venue.url),
+);
+
+console.log(
+  `${CURATED_VENUES.length} platser, ${Object.keys(cache).length} har bild, ${pending.length} att försöka med.`,
+);
+
+let done = 0;
+let found = 0;
 
 const worker = async (): Promise<void> => {
   for (;;) {
@@ -161,17 +138,13 @@ const worker = async (): Promise<void> => {
     done++;
     if (done % 25 === 0) {
       console.log(`  ${done}/${done + pending.length} försökta, ${found} nya bilder`);
-      writeFileSync(CACHE_PATH, `${JSON.stringify(sortCache(cache), null, 2)}\n`);
+      writeSiteCache(cache);
     }
   }
 };
 
-function sortCache(input: Cache): Cache {
-  return Object.fromEntries(Object.entries(input).sort(([a], [b]) => a.localeCompare(b, "sv")));
-}
-
 await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
-writeFileSync(CACHE_PATH, `${JSON.stringify(sortCache(cache), null, 2)}\n`);
-writeModule(cache);
-console.log(`Klart: ${Object.keys(cache).length} av ${CURATED_VENUES.length} platser har bild.`);
+writeSiteCache(cache);
+const counts = writeCuratedImages();
+console.log(`Klart: ${counts.site} platser har foto från egen sajt.`);

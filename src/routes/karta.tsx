@@ -531,30 +531,42 @@ function PlaceSheet({ place, onClose }: { place: Place; onClose: () => void }) {
         {/* Samma uppdelning som eventpanelen: bilden till vänster och all info i
             en egen kolumn till höger. På mobil staplas de. */}
         <div className="place-sheet">
-          <div
-            className="place-sheet-media"
-            style={{ background: `linear-gradient(135deg, ${meta.color}, ${meta.color}99)` }}
-          >
-            {/* Bilden ligger över färgytan, så en trasig bild bara visar gradienten. */}
-            {place.image && (
-              <img
-                src={place.image}
-                alt={place.name}
-                loading="lazy"
-                className="place-sheet-media-img"
-                onError={(event) => {
-                  event.currentTarget.style.display = "none";
-                }}
-              />
-            )}
-            {!place.image && (
-              <span className="place-sheet-media-emoji" aria-hidden>
-                {meta.emoji}
+          <div className="place-sheet-media-wrap">
+            <div
+              className="place-sheet-media"
+              style={{ background: `linear-gradient(135deg, ${meta.color}, ${meta.color}99)` }}
+            >
+              {/* Bilden ligger över färgytan, så en trasig bild bara visar gradienten. */}
+              {place.image && (
+                <img
+                  src={place.image.src}
+                  alt={place.name}
+                  loading="lazy"
+                  className="place-sheet-media-img"
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                  }}
+                />
+              )}
+              {!place.image && (
+                <span className="place-sheet-media-emoji" aria-hidden>
+                  {meta.emoji}
+                </span>
+              )}
+              <span className="place-sheet-media-label">
+                {meta.emoji} {meta.label}
               </span>
+            </div>
+            {/* Fri licens kräver att fotograf och licens står vid bilden. */}
+            {place.image?.page && place.image.license && (
+              <p className="place-sheet-credit">
+                Foto:{" "}
+                <a href={place.image.page} target="_blank" rel="noreferrer">
+                  {place.image.credit ?? "Wikimedia Commons"}
+                </a>{" "}
+                · {place.image.license}
+              </p>
             )}
-            <span className="place-sheet-media-label">
-              {meta.emoji} {meta.label}
-            </span>
           </div>
 
           <div className="place-sheet-body space-y-5">
