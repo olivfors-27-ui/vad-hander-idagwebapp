@@ -4,7 +4,7 @@ import { Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { EventCover } from "@/components/hander/EventBits";
 import { CategoryChip, SponsoredBadge } from "@/components/hander/EventBits";
-import { categoryById } from "@/lib/hander-data";
+import { categoryById, isStockholmMetroEvent } from "@/lib/hander-data";
 import {
   defaultFilters,
   filterEvents,
@@ -27,7 +27,11 @@ export function DesktopExplore({ initialQuery = "" }: { initialQuery?: string })
   useEffect(() => setLimit(40), [query, tab]);
 
   const results = useMemo(() => {
-    const all = [...store.publicEvents, ...store.myPrivateEvents].filter(isEventVisible);
+    // Sökningen håller sig till Storstockholm – event med koordinater utanför
+    // området, eller med en tydligt annan ort i adressen, visas inte här.
+    const all = [...store.publicEvents, ...store.myPrivateEvents]
+      .filter(isEventVisible)
+      .filter(isStockholmMetroEvent);
     const filtered = filterEvents(all, { ...defaultFilters, query: query.trim() });
     const term = query.trim().toLowerCase();
     const matched = term
@@ -62,7 +66,7 @@ export function DesktopExplore({ initialQuery = "" }: { initialQuery?: string })
           onKeyDown={(event) => {
             if (event.key === "Enter") submit();
           }}
-          placeholder="Sök event, plats eller person"
+          placeholder="Sök event, plats eller person i Stockholm"
           aria-label="Sök event, plats eller person"
           className="min-w-0 flex-1 bg-transparent text-sm outline-none"
         />
@@ -98,7 +102,7 @@ export function DesktopExplore({ initialQuery = "" }: { initialQuery?: string })
       </div>
 
       <p className="mt-3 text-xs text-muted-foreground">
-        {results.length} {results.length === 1 ? "event" : "event"}
+        {results.length} event i Storstockholm
         {query ? ` för “${query}”` : ""}
       </p>
 

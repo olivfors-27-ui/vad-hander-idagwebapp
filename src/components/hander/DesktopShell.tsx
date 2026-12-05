@@ -3,6 +3,7 @@ import {
   Bell,
   ChevronRight,
   Home,
+  LogIn,
   LogOut,
   Map,
   MoreHorizontal,
@@ -11,6 +12,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  UserPlus,
   UserRound,
   X,
 } from "lucide-react";
@@ -283,19 +285,37 @@ export function DesktopShell({
                 <Link to="/installningar" role="menuitem" className="hander-more-item">
                   <Settings className="h-4 w-4" /> Inställningar
                 </Link>
-                <Link to="/loggain" role="menuitem" className="hander-more-item">
-                  <Repeat2 className="h-4 w-4" /> Byt konto
-                </Link>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="hander-more-item"
-                  onClick={() => {
-                    void signOut().then(() => toast.success("Du är utloggad"));
-                  }}
-                >
-                  <LogOut className="h-4 w-4" /> Logga ut
-                </button>
+                {account ? (
+                  <>
+                    <Link to="/loggain" role="menuitem" className="hander-more-item">
+                      <Repeat2 className="h-4 w-4" /> Byt konto
+                    </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="hander-more-item"
+                      onClick={() => {
+                        void signOut().then(() => toast.success("Du är utloggad"));
+                      }}
+                    >
+                      <LogOut className="h-4 w-4" /> Logga ut
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/loggain" role="menuitem" className="hander-more-item">
+                      <LogIn className="h-4 w-4" /> Logga in
+                    </Link>
+                    <Link
+                      to="/loggain"
+                      search={{ mode: "register" }}
+                      role="menuitem"
+                      className="hander-more-item"
+                    >
+                      <UserPlus className="h-4 w-4" /> Skapa konto
+                    </Link>
+                  </>
+                )}
                 <button
                   type="button"
                   role="menuitem"

@@ -1,4 +1,4 @@
-// Mock data för Händer-prototypen. All data är fiktiv.
+// Mock data för Tagalong-prototypen. All data är fiktiv.
 
 import { CURATED_PLACES } from "./curated-places";
 

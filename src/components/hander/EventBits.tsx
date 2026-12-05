@@ -362,7 +362,9 @@ export function EventRow({ event }: { event: EventItem }) {
       )}
     >
       <div className="w-12 shrink-0 text-center">
-        <p className="font-display text-sm font-bold">{eventTimeShort(event)}</p>
+        <p className="font-display text-xs font-bold leading-tight" title={event.start}>
+          {eventTimeShort(event)}
+        </p>
         <p className="text-[10px] text-muted-foreground">{formatDay(event.date)}</p>
       </div>
       <EventCover event={event} className="h-12 w-12 shrink-0 rounded-xl" />

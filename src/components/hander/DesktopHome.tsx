@@ -5,6 +5,7 @@ import { EventCover, priceLabel } from "@/components/hander/EventBits";
 import { ShareSheet, absoluteUrl } from "@/components/hander/ShareSheet";
 import {
   CATEGORY_GRADIENT,
+  TODAY,
   categoryById,
   userById,
   weekendDates,
@@ -15,9 +16,17 @@ import { eventTimeLabel } from "@/lib/event-time";
 import { isTemporaryEvent } from "@/lib/event-source";
 import { cn } from "@/lib/utils";
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 6;
 
-type Bubble = "allt" | "live" | "helg" | "gratis" | "populart";
+type Bubble =
+  | "allt"
+  | "idag"
+  | "live"
+  | "helg"
+  | "gratis"
+  | "populart"
+  | "under100"
+  | "nara";
 
 /** Kort relativ tid för "publicerad"-raden. */
 function timeAgo(iso?: string | undefined): string {
@@ -44,12 +53,18 @@ export function DesktopHome() {
     const all = store.publicEvents.filter(isEventVisible);
     const weekend = new Set(weekendDates());
     switch (bubble) {
+      case "idag":
+        return all.filter((event) => event.date === TODAY);
       case "live":
         return all.filter((event) => isHappeningNow(event));
       case "helg":
         return all.filter((event) => weekend.has(event.date));
       case "gratis":
         return all.filter((event) => event.price === 0 && event.priceKnown !== false);
+      case "under100":
+        return all.filter((event) => event.price < 100 && event.priceKnown !== false);
+      case "nara":
+        return all.filter((event) => event.distance <= 5);
       case "populart":
         return [...all].sort((a, b) => b.interested.length - a.interested.length);
       default:
@@ -67,9 +82,11 @@ export function DesktopHome() {
     return feed.slice(0, visible);
   }, [feed, sponsored, sponsoredBubble, visible]);
 
+  // Ett tryck på ett aktivt filter stänger av det igen – filter ska gå att ta
+  // bort, inte bara bytas.
   const selectBubble = (next: Bubble) => {
     setSponsoredBubble(null);
-    setBubble(next);
+    setBubble((current) => (next !== "allt" && current === next ? "allt" : next));
     setVisible(PAGE_SIZE);
   };
 
@@ -95,6 +112,13 @@ export function DesktopHome() {
 
       <div className="hander-bubbles" aria-label="Snabbfilter">
         <BubbleButton
+          label="Idag"
+          emoji="☀️"
+          gradient="linear-gradient(135deg,#EAB24F,#E7A057)"
+          active={!sponsoredBubble && bubble === "idag"}
+          onClick={() => selectBubble("idag")}
+        />
+        <BubbleButton
           label="Just nu"
           emoji="📍"
           gradient="linear-gradient(135deg,#E45048,#E7A057)"
@@ -116,6 +140,20 @@ export function DesktopHome() {
           onClick={() => selectBubble("gratis")}
         />
         <BubbleButton
+          label="Under 100 kr"
+          emoji="💸"
+          gradient="linear-gradient(135deg,#627BD8,#465BC4)"
+          active={!sponsoredBubble && bubble === "under100"}
+          onClick={() => selectBubble("under100")}
+        />
+        <BubbleButton
+          label="Nära dig"
+          emoji="🧭"
+          gradient="linear-gradient(135deg,#E57657,#E45048)"
+          active={!sponsoredBubble && bubble === "nara"}
+          onClick={() => selectBubble("nara")}
+        />
+        <BubbleButton
           label="Populärt"
           emoji="🔥"
           gradient="linear-gradient(135deg,#E57657,#EAB24F)"
@@ -132,7 +170,7 @@ export function DesktopHome() {
             sponsored
             active={sponsoredBubble === event.id}
             onClick={() => {
-              setSponsoredBubble(event.id);
+              setSponsoredBubble((current) => (current === event.id ? null : event.id));
               setVisible(PAGE_SIZE);
             }}
           />
@@ -382,8 +420,8 @@ function FeedCard({ event }: { event: EventItem }) {
 
 function FeedSkeleton() {
   return (
-    <div className="space-y-4" aria-hidden>
-      {[0, 1].map((key) => (
+    <div className="hander-feed-skeleton space-y-4" aria-hidden>
+      {[0, 1, 2, 3].map((key) => (
         <div key={key} className="hander-feed-card animate-pulse">
           <div className="flex items-center gap-3 p-4">
             <span className="h-10 w-10 rounded-full bg-secondary" />
