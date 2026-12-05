@@ -1,0 +1,122 @@
+/* Desktophemmets justeringar. Filen importeras från styles.css och rör bara
+   desktophemmet – mobilvyn använder inte DesktopHome. */
+
+/* Snabbfiltren fyller hela flödets bredd i stället för att scrolla i sidled. */
+.hander-home .hander-bubbles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+  gap: 14px 10px;
+  overflow: visible;
+  padding: 6px 2px 14px;
+  scrollbar-width: auto;
+}
+
+.hander-home .hander-bubble {
+  width: 100%;
+  max-width: 104px;
+  flex: initial;
+  justify-self: center;
+}
+
+.hander-home .hander-bubble-label {
+  max-width: 100%;
+}
+
+.hander-home .hander-bubble-ring {
+  width: 64px;
+  height: 64px;
+}
+
+.hander-home .hander-bubble-inner {
+  font-size: 22px;
+}
+
+/* Raden som visar att ett filter är på – och låter besökaren ta bort det. */
+.hander-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px 12px;
+}
+
+.hander-filter-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  padding: 6px 11px;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 800;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.hander-filter-clear:hover {
+  border-color: rgba(228, 80, 72, 0.45);
+  background: var(--accent);
+}
+
+.hander-filter-count {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Mindre kort: två kolumner med kompaktare bild och text. */
+.hander-home .hander-feed {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.hander-home .hander-feed > .hander-feed-state,
+.hander-home .hander-feed > .hander-load-more,
+.hander-home .hander-feed > .hander-feed-skeleton {
+  grid-column: 1 / -1;
+}
+
+.hander-feed-skeleton {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.hander-home .hander-feed-card {
+  border-radius: 18px;
+}
+
+.hander-home .hander-feed-card-head {
+  min-height: 52px;
+}
+
+.hander-home .hander-feed-card-body {
+  padding-top: 12px;
+}
+
+.hander-home .hander-feed-card-actions .hander-action {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+/* Basregeln använder --secondary-foreground (#FFFDF9) på --muted (#F6F6F7),
+   vilket gör knapptexten osynlig i flödeskorten. Mörk text i stället. */
+.hander-home .hander-action {
+  color: var(--foreground);
+}
+
+.hander-home .hander-action.is-on {
+  color: var(--primary-foreground);
+}
+
+/* Två kolumner blir för trångt under 1120px – då räcker en kolumn. */
+@media (min-width: 1024px) and (max-width: 1119px) {
+  .hander-home .hander-feed,
+  .hander-feed-skeleton {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

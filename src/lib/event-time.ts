@@ -51,7 +51,12 @@ function stockholmToUtc(date: string, time: string): number | null {
  */
 export function eventVisibleUntil(e: Pick<EventItem, "date" | "start" | "end">): number | null {
   const start = stockholmToUtc(e.date, e.start);
-  if (start === null) return null;
+  if (start === null) {
+    // Heldag eller okänd tid: eventet gäller hela dagen och ska försvinna efter
+    // den – inte ligga kvar för alltid bara för att starttiden saknas.
+    const dayEnd = stockholmToUtc(e.date, "23:59");
+    return dayEnd === null ? null : dayEnd + 3 * 60 * 60 * 1000;
+  }
   const end = e.end?.trim() ? stockholmToUtc(e.date, e.end) : null;
   if (end === null) return start + 4 * 60 * 60 * 1000;
   const endMs = end < start ? end + 24 * 60 * 60 * 1000 : end;
@@ -73,6 +78,35 @@ export function latestVisibleDate(now = new Date()): string {
 export function isWithinLookahead(date: string, now = new Date()): boolean {
   if (!date) return false;
   return date <= latestVisibleDate(now);
+}
+
+export const ALL_DAY_TIME = "Hela dagen";
+
+/**
+ * Tiden som skrivs ut i listor och kort. Källans egen tid används när den
+ * finns; saknas den skrivs "Hela dagen" ut i stället för en påhittad tid.
+ */
+export function eventTimeLabel(e: Pick<EventItem, "start" | "end">): string {
+  const start = e.start?.trim() ?? "";
+  if (!start || start === ALL_DAY_TIME) return ALL_DAY_TIME;
+  const end = e.end?.trim() ?? "";
+  return end ? `${start}–${end}` : start;
+}
+
+/** Kort etikett för trånga rader, t.ex. tidskolumnen i sökresultatet. */
+export function eventTimeShort(e: Pick<EventItem, "start">): string {
+  const start = e.start?.trim() ?? "";
+  return !start || start === ALL_DAY_TIME ? "Heldag" : start;
+}
+
+/** Förklaring till varför tiden står som den gör – visas på eventdetaljen. */
+export function eventTimeNote(e: Pick<EventItem, "start" | "end">): string | null {
+  const start = e.start?.trim() ?? "";
+  if (!start || start === ALL_DAY_TIME) {
+    return "Ingen tid angiven av arrangören – eventet pågår hela dagen.";
+  }
+  if (!e.end?.trim()) return "Sluttid saknas – kontrollera hos arrangören.";
+  return null;
 }
 
 /** Ska eventet synas i appen just nu? */

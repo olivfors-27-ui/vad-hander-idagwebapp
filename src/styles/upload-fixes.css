@@ -1,0 +1,29 @@
+/* Skapa event – bilduppladdning. Hålls i egen fil så att de vanliga
+   mobil- och desktopstilarna i styles.css inte påverkas. */
+
+.hander-upload {
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.hander-upload:hover {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+  color: var(--foreground);
+}
+
+.hander-upload:focus-within {
+  border-color: var(--primary);
+  outline: 2px solid color-mix(in srgb, var(--primary) 25%, transparent);
+  outline-offset: 2px;
+}
+
+.hander-upload-preview img {
+  background: var(--secondary);
+}
+
+.hander-upload-preview button {
+  box-shadow: var(--shadow-card, 0 6px 16px rgba(50, 35, 30, 0.14));
+}

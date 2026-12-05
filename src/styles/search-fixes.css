@@ -1,0 +1,243 @@
+/* Sökresultat: jämnt rutnät på desktop och kompakta platsrader på mobilen. */
+
+/* ---------------------------------------------------------------- desktop */
+
+.search-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+  align-items: stretch;
+}
+
+.search-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--foreground);
+  text-align: left;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.search-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px -22px rgba(86, 61, 48, 0.85);
+}
+
+.search-card-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--secondary);
+}
+
+.search-card-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.92);
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.search-card-sponsor {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.search-card-body {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px 12px;
+}
+
+.search-card-title {
+  display: -webkit-box;
+  min-height: 2.5em;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.search-card-meta {
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-card-place {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-card-place svg {
+  flex: 0 0 auto;
+}
+
+.search-card-skeleton {
+  min-height: 15rem;
+  border-radius: 18px;
+  background: var(--secondary);
+}
+
+.search-meta-count {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+/* ---------------------------------------------------------------- mobil */
+
+/* Platslistan är en sammanhållen lista med samma kolumnbredder på varje rad,
+   så att emoji, text och knapp ligger exakt under varandra. */
+.search-place-list {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.search-place-row {
+  display: grid;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.search-place-row + .search-place-row {
+  border-top: 1px solid var(--border);
+}
+
+.search-place-emoji {
+  width: 26px;
+  font-size: 17px;
+  line-height: 1;
+  text-align: center;
+}
+
+.search-place-text {
+  min-width: 0;
+}
+
+.search-place-name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-place-meta {
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.35;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-place-save {
+  max-width: 5.75rem;
+  border-radius: 999px;
+  padding: 6px 11px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* Mobil: sökresultaten ska rymmas i skärmen utan att klippas eller tryckas
+   ihop. Tidskolumnen får en kort etikett ("Heldag") i stället för att radbryta. */
+@media (max-width: 519px) {
+  .search-page {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .search-page .event-row-unified-border {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .search-page .event-row-unified-border > div:first-child {
+    width: 42px;
+  }
+
+  .search-page .event-row-unified-border > div:nth-child(2) {
+    width: 42px;
+    height: 42px;
+  }
+
+  .search-page .event-row-unified-border > div:last-child {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .search-place-row {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 9px 10px;
+  }
+
+  .search-place-emoji {
+    width: 22px;
+    font-size: 15px;
+  }
+
+  .search-place-name {
+    font-size: 13px;
+  }
+
+  .search-place-meta {
+    font-size: 10.5px;
+  }
+
+  .search-place-save {
+    max-width: 4.5rem;
+    padding: 5px 9px;
+    font-size: 10px;
+  }
+}

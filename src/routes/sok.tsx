@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import "@/styles/search-fixes.css";
 import { MapPin, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/hander/AppShell";
@@ -10,6 +11,8 @@ import {
   DISCOVERY_TYPES,
   PLACE_TYPES,
   categoryById,
+  isStockholmMetroEvent,
+  isStockholmMetroPlace,
   type CategoryId,
   type Place,
 } from "@/lib/hander-data";
@@ -86,8 +89,9 @@ function SearchPage() {
     };
   }, [q, accountId]);
 
+  // Bara event i Storstockholm – samma avgränsning som desktop-sökningen.
   const allEvents = useMemo(
-    () => [...store.publicEvents, ...store.myPrivateEvents],
+    () => [...store.publicEvents, ...store.myPrivateEvents].filter(isStockholmMetroEvent),
     [store.publicEvents, store.myPrivateEvents],
   );
 
@@ -111,10 +115,14 @@ function SearchPage() {
       .includes(query);
 
   const activities = query
-    ? store.places.filter((p) => DISCOVERY_TYPES.includes(p.type) && matchPlace(p))
+    ? store.places.filter(
+        (p) => DISCOVERY_TYPES.includes(p.type) && isStockholmMetroPlace(p) && matchPlace(p),
+      )
     : [];
   const places = query
-    ? store.places.filter((p) => !DISCOVERY_TYPES.includes(p.type) && matchPlace(p))
+    ? store.places.filter(
+        (p) => !DISCOVERY_TYPES.includes(p.type) && isStockholmMetroPlace(p) && matchPlace(p),
+      )
     : [];
   const users = query ? people : [];
   const cats = query

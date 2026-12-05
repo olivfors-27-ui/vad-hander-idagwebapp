@@ -173,6 +173,16 @@ export const STOCKHOLM_API_ORGANIZER = "visit-stockholm";
 export const isStockholmApiEvent = (event: Pick<EventItem, "organizerId">) =>
   event.organizerId === STOCKHOLM_API_ORGANIZER;
 
+export type PlacePhoto = {
+  src: string;
+  /** Fotograf/upphovsperson – måste visas när bilden är fri men villkorad. */
+  credit?: string | undefined;
+  /** Filens beskrivningssida där licensen står. */
+  page?: string | undefined;
+  /** Licensnamn, t.ex. "CC BY-SA 4.0". */
+  license?: string | undefined;
+};
+
 export type Place = {
   id: string;
   name: string;
@@ -189,8 +199,8 @@ export type Place = {
   /** Telefon, mejl eller webbadress */
   contact?: string | undefined;
   link?: string | undefined;
-  /** Förhandsbild från platsens egen sajt, om någon hittats. */
-  image?: string | undefined;
+  /** Förhandsbild, från platsens egen sajt eller Wikimedia. */
+  image?: PlacePhoto | undefined;
   /** Status för användarförslag: godkända platser visas på kartan */
   status?: EventStatus | undefined;
   suggestedBy?: string | undefined;
@@ -277,6 +287,125 @@ export const hasGeo = (item: { lat?: number | undefined; lng?: number | undefine
 /** Koordinater för ett event/en plats. Returnerar null utan giltig geokodning. */
 export const geoOf = (item: { lat?: number | undefined; lng?: number | undefined }) =>
   hasGeo(item) ? { lat: item.lat as number, lng: item.lng as number } : null;
+
+/**
+ * Kommuner i Storstockholm. Sökresultaten ska hålla sig till Stockholmsområdet
+ * i stället för att blanda in resten av landet.
+ */
+export const STOCKHOLM_METRO_MUNICIPALITIES = [
+  "stockholm",
+  "solna",
+  "sundbyberg",
+  "nacka",
+  "danderyd",
+  "täby",
+  "huddinge",
+  "järfälla",
+  "sollentuna",
+  "upplands väsby",
+  "tyresö",
+  "värmdö",
+  "lidingö",
+  "botkyrka",
+  "haninge",
+  "norr tälje",
+  "norrälje",
+  "sigtuna",
+  "vallentuna",
+  "österåker",
+  "ekerö",
+  "salem",
+  "nynäshamn",
+  "vaxholm",
+  "södertälje",
+  "nykvarn",
+  "stockholms län",
+] as const;
+
+/** Postnummer i Stockholms län börjar på 1 (100–199). */
+const STOCKHOLM_POSTCODE = /(?:^|\D)1\d{2}\s?\d{2}(?:\D|$)/;
+
+/** Städer utanför Storstockholm som aldrig ska dyka upp i sökningen. */
+const NON_METRO_CITIES = [
+  "göteborg",
+  "malmö",
+  "uppsala",
+  "västerås",
+  "örebro",
+  "linköping",
+  "helsingborg",
+  "jönköping",
+  "norrköping",
+  "lund",
+  "umeå",
+  "gävle",
+  "borås",
+  "karlstad",
+  "visby",
+] as const;
+
+/** Grov avgränsning för Storstockholm, används när eventet har koordinater. */
+const STOCKHOLM_METRO_BOUNDS = {
+  minLat: 58.72,
+  maxLat: 60.2,
+  minLng: 17.0,
+  maxLng: 19.5,
+} as const;
+
+/**
+ * Ligger platsen i Stockholmsområdet? Koordinater används först när de finns;
+ * annars avgör ort-/adresstexten. Går orten inte att avgöra behålls posten –
+ * hellre än att dölja ett Stockholms-event som bara har ett gatunamn.
+ */
+export function isStockholmMetroArea(input: {
+  place?: string | undefined;
+  address?: string | undefined;
+  lat?: number | undefined;
+  lng?: number | undefined;
+}): boolean {
+  if (typeof input.lat === "number" && typeof input.lng === "number") {
+    return (
+      input.lat >= STOCKHOLM_METRO_BOUNDS.minLat &&
+      input.lat <= STOCKHOLM_METRO_BOUNDS.maxLat &&
+      input.lng >= STOCKHOLM_METRO_BOUNDS.minLng &&
+      input.lng <= STOCKHOLM_METRO_BOUNDS.maxLng
+    );
+  }
+  const text = `${input.place ?? ""} ${input.address ?? ""}`.trim().toLowerCase();
+  if (!text) return true;
+  if (NON_METRO_CITIES.some((city) => text.includes(city))) return false;
+  if (STOCKHOLM_METRO_MUNICIPALITIES.some((municipality) => text.includes(municipality))) {
+    return true;
+  }
+  return true;
+}
+
+export const isStockholmMetroEvent = (event: EventItem): boolean =>
+  isStockholmMetroArea({
+    place: event.place,
+    address: event.address,
+    lat: event.lat,
+    lng: event.lng,
+  });
+
+/**
+ * Platser kräver positiva bevis på Storstockholm: antingen koordinater inom
+ * området, eller en adress med Stockholmskommun/pendningskommun eller ett
+ * postnummer i serien 1xx. Tidigare behölls allt vars ort var okänd, vilket
+ * gjorde att platser från hela Sverige dök upp i sökningen.
+ */
+export const isStockholmMetroPlace = (place: Place): boolean => {
+  if (hasGeo(place)) {
+    return isStockholmMetroArea({ lat: place.lat, lng: place.lng });
+  }
+  const text = `${place.name} ${place.address}`.toLowerCase();
+  if (!text.trim()) return false;
+  if (NON_METRO_CITIES.some((city) => text.includes(city))) return false;
+  if (STOCKHOLM_METRO_MUNICIPALITIES.some((municipality) => text.includes(municipality))) {
+    return true;
+  }
+  return STOCKHOLM_POSTCODE.test(text);
+};
 
 export type Notification = {
   id: string;

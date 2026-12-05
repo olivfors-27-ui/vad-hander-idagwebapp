@@ -1,0 +1,364 @@
+/* Delningsark och eventsida – egen CSS så att desktopförbättringarna inte
+   krockar med mobilstilarna i styles.css. Allt är skopat till de nya
+   klasserna; mobilens grundutseende ändras inte. */
+
+/* ------------------------------------------------------------ delningsark */
+
+.share-sheet-root {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.share-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(42, 36, 33, 0.42);
+  backdrop-filter: blur(3px);
+}
+
+.share-sheet-panel {
+  position: relative;
+  width: 100%;
+  max-width: 28rem;
+  max-height: 92svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 18px calc(22px + env(safe-area-inset-bottom));
+  border: 1px solid rgba(74, 45, 36, 0.14);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  background: #fffdf9;
+  box-shadow: 0 -18px 48px -20px rgba(34, 34, 59, 0.35);
+}
+
+/* Mobilen har bottennavigation under arket – lämna plats så att knapparna syns. */
+.hander-phone .share-sheet-panel {
+  padding-bottom: 108px;
+}
+
+.share-sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  background: #fffdf9;
+}
+
+.share-sheet-brand {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.share-sheet-brand img {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  object-fit: contain;
+  padding: 2px;
+}
+
+.share-sheet-brand-name {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--foreground);
+}
+
+.share-sheet-brand-sub {
+  margin: 1px 0 0;
+  font-size: 0.7rem;
+  color: var(--muted-foreground);
+}
+
+.share-sheet-close {
+  display: flex;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #f2ece3;
+  color: var(--foreground);
+  transition: background 150ms ease;
+}
+
+.share-sheet-close:hover {
+  background: #e9e1d5;
+}
+
+.share-sheet-card {
+  margin-top: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: #fff;
+}
+
+.share-sheet-banner {
+  display: flex;
+  height: 100px;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.4rem;
+}
+
+.share-sheet-image {
+  display: block;
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+}
+
+.share-sheet-card-body {
+  padding: 14px 16px 16px;
+}
+
+.share-sheet-tagline {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.share-sheet-title {
+  margin: 4px 0 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--foreground);
+}
+
+.share-sheet-meta {
+  margin: 5px 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.share-sheet-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f5efe7;
+  color: var(--foreground);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+}
+
+.share-sheet-link svg {
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+
+.share-sheet-link span {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-sheet-cta {
+  margin: 10px 0 0;
+  font-size: 0.72rem;
+  color: var(--muted-foreground);
+}
+
+.share-sheet-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.share-sheet-btn {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 14px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  transition:
+    filter 150ms ease,
+    background 150ms ease;
+}
+
+.share-sheet-btn--ghost {
+  background: #f2ece3;
+  color: #3c332d;
+}
+
+.share-sheet-btn--ghost:hover {
+  background: #eae2d6;
+}
+
+.share-sheet-btn--primary {
+  background: #e45048;
+  color: #fffdf9;
+  box-shadow: 0 10px 22px -12px rgba(228, 80, 72, 0.9);
+}
+
+.share-sheet-btn--primary:hover {
+  filter: brightness(0.97);
+}
+
+.share-sheet-foot {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 0.68rem;
+  color: var(--muted-foreground);
+}
+
+/* På desktop är delningen en centrerad modal i stället för ett bottenark. */
+@media (min-width: 1024px) {
+  .share-sheet-root {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .share-sheet-panel {
+    max-width: 30rem;
+    max-height: none;
+    padding: 20px;
+    border-bottom: 1px solid rgba(74, 45, 36, 0.14);
+    border-radius: 24px;
+    box-shadow: 0 30px 80px -30px rgba(34, 34, 59, 0.45);
+  }
+}
+
+/* -------------------------------------------------------------- eventsida */
+
+/* Stängningsknappen ligger i en egen rad som klistrar mot toppen av
+   scrollcontainern, så den följer med när man läser långt ned. */
+.event-detail-closebar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.event-detail-closebar > * {
+  pointer-events: auto;
+}
+
+.event-detail-close {
+  display: flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(74, 45, 36, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.92);
+  color: var(--foreground);
+  box-shadow: 0 8px 18px -8px rgba(34, 34, 59, 0.35);
+  backdrop-filter: blur(8px);
+  transition:
+    background 150ms ease,
+    transform 150ms ease;
+}
+
+.event-detail-close:hover {
+  background: #fff;
+}
+
+.event-detail-close:active {
+  transform: scale(0.96);
+}
+
+/* Desktop: en enda centrerad kolumn – bild överst, information under.
+   Reglerna i styles.css lägger bild och text sida vid sida; de skrivs över här. */
+@media (min-width: 1024px) {
+  .hander-desktop .hander-desktop-main--event {
+    display: block;
+    max-width: 1120px;
+    padding: 20px 28px 56px;
+  }
+
+  .hander-desktop .hander-desktop-main--event .event-detail {
+    max-width: 56rem;
+    margin: 0 auto;
+  }
+
+  .hander-desktop .hander-desktop-main--event .event-detail-closebar {
+    top: 12px;
+    padding: 0 4px 10px;
+  }
+
+  /* EventCover får en egen, bred bildyta i stället för den klistrade vänsterkolumnen. */
+  .hander-desktop .hander-desktop-main--event .event-detail-hero {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 28px;
+  }
+
+  .hander-desktop .hander-desktop-main--event .event-detail-hero > div {
+    height: min(46vh, 420px);
+    margin-top: 0;
+  }
+
+  .hander-desktop .hander-desktop-main--event .event-detail-body {
+    padding: 24px 4px 0;
+    text-align: center;
+  }
+
+  .hander-desktop .hander-desktop-main--event .event-detail-body .grid {
+    text-align: center;
+  }
+
+  .hander-desktop .hander-desktop-main--event .event-detail-body .flex.flex-wrap {
+    justify-content: center;
+  }
+
+  .hander-desktop .hander-desktop-main--event .event-detail-body a.flex.items-center {
+    justify-content: center;
+    text-align: left;
+  }
+
+  .hander-desktop .hander-desktop-main--event .event-detail-body .space-y-2 a,
+  .hander-desktop .hander-desktop-main--event .event-detail-body > a {
+    text-align: center;
+  }
+
+  .hander-desktop .hander-desktop-main--event .event-detail-body .h-32 {
+    height: 220px;
+  }
+
+  .hander-desktop .hander-desktop-main--event .event-actions-dock {
+    position: sticky;
+    bottom: 16px;
+    grid-row: auto;
+    grid-column: auto;
+    max-width: 42rem;
+    margin: 18px auto 0;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: rgba(255, 253, 249, 0.95);
+    box-shadow: 0 18px 40px -24px rgba(34, 34, 59, 0.45);
+    backdrop-filter: blur(10px);
+  }
+}

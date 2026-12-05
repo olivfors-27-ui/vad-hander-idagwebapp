@@ -25,6 +25,7 @@ import {
   type Filters,
   type SortMode,
 } from "@/lib/hander-store";
+import { eventTimeLabel } from "@/lib/event-time";
 import { useIsLoggedIn } from "@/lib/auth-guard";
 import { useDesktop } from "@/lib/use-desktop";
 import { cn } from "@/lib/utils";
@@ -456,7 +457,7 @@ function EventSheet({ event, onClose }: { event: EventItem; onClose: () => void 
               <div className="rounded-2xl bg-secondary/70 p-3">
                 <p className="text-[11px] font-bold uppercase text-muted-foreground">När</p>
                 <p className="text-sm font-bold">{formatDay(event.date)}</p>
-                <p className="text-sm">{event.start}–{event.end}</p>
+                <p className="text-sm">{eventTimeLabel(event)}</p>
               </div>
               <div className="rounded-2xl bg-secondary/70 p-3">
                 <p className="text-[11px] font-bold uppercase text-muted-foreground">Pris</p>
@@ -507,11 +508,11 @@ function EventSheet({ event, onClose }: { event: EventItem; onClose: () => void 
           title: event.name,
           emoji: cat.emoji,
           gradient: CATEGORY_GRADIENT[event.category],
-          meta: `${formatDay(event.date)} ${event.start} · ${event.place}`,
+          meta: `${formatDay(event.date)} ${eventTimeLabel(event)} · ${event.place}`,
           cta: "Öppna eventet",
           url,
           displayUrl: appUrl(`/event/${event.id}`),
-          shareText: `${event.name} – ${formatDay(event.date)} ${event.start} på ${event.place}`,
+          shareText: `${event.name} – ${formatDay(event.date)} ${eventTimeLabel(event)} på ${event.place}`,
         }}
       />
     </>

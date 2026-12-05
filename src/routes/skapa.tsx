@@ -16,6 +16,7 @@ import { useHander } from "@/lib/hander-store";
 import { describeDbError } from "@/lib/db-error";
 import { appUrl } from "@/lib/app-url";
 import { SPONSORSHIP, sponsorshipPriceLabel } from "@/lib/sponsorship";
+import "@/styles/upload-fixes.css";
 import { useRequireAccount } from "@/lib/auth-guard";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +33,57 @@ export const Route = createFileRoute("/skapa")({
 });
 
 const code = () => crypto.randomUUID().replaceAll("-", "");
+
+/** Största filen vi ens försöker läsa in. Originalet krymps sedan i webbläsaren. */
+const MAX_UPLOAD_BYTES = 12_000_000;
+/** Längsta sida i den sparade bilden – räcker för kort och detaljsida. */
+const MAX_IMAGE_SIDE = 1600;
+
+/**
+ * Läser en uppladdad bild, skalar ner den och komprimerar till JPEG. En vanlig
+ * telefonbild på 4–8 MB blir några hundra kB, vilket ryms både i eventets
+ * payload och i den lokala cachen. Utan det kunde stora filer tystas av
+ * webbläsarens lagringskvot och bilden försvinna efter omladdning.
+ */
+async function readImageFile(file: File): Promise<string> {
+  if (!file.type.startsWith("image/")) {
+    throw new Error("Välj en bildfil (JPG, PNG eller WebP).");
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error("Bilden är för stor (max 12 MB).");
+  }
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Kunde inte läsa bilden."));
+    reader.readAsDataURL(file);
+  });
+
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error("Kunde inte tolka bilden."));
+      image.src = dataUrl;
+    });
+    const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(img.width, img.height));
+    const width = Math.max(1, Math.round(img.width * scale));
+    const height = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) return dataUrl;
+    // JPEG har ingen transparens – lägg en varm vit botten i stället för svart.
+    context.fillStyle = "#FFFDF9";
+    context.fillRect(0, 0, width, height);
+    context.drawImage(img, 0, 0, width, height);
+    return canvas.toDataURL("image/jpeg", 0.85);
+  } catch {
+    // Går bilden inte att rita i canvas (t.ex. udda format) används originalet.
+    return dataUrl;
+  }
+}
 
 const field =
   "w-full rounded-2xl border border-border bg-card px-4 py-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
@@ -72,7 +124,20 @@ function CreatePage() {
   const [price, setPrice] = useState("0");
   const [description, setDescription] = useState("");
   const [image, setImage] = useState<string | null>(null);
+  const [imageBusy, setImageBusy] = useState(false);
   const [created, setCreated] = useState<EventItem | null>(null);
+
+  const handleImageFile = async (file: File | undefined) => {
+    if (!file) return;
+    setImageBusy(true);
+    try {
+      setImage(await readImageFile(file));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Kunde inte läsa bilden.");
+    } finally {
+      setImageBusy(false);
+    }
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -462,27 +527,37 @@ function CreatePage() {
               {CATEGORIES.find((c) => c.id === category)?.emoji}
             </div>
           )}
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-border px-4 py-3 text-xs font-bold text-muted-foreground">
-            <ImagePlus className="h-4 w-4" /> Ladda upp egen bild
+          <label
+            className={cn(
+              "hander-upload flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-border px-4 py-3 text-xs font-bold text-muted-foreground",
+              imageBusy && "hander-upload--busy pointer-events-none opacity-70",
+            )}
+            onDragOver={(ev) => {
+              ev.preventDefault();
+            }}
+            onDrop={(ev) => {
+              ev.preventDefault();
+              void handleImageFile(ev.dataTransfer.files?.[0]);
+            }}
+          >
+            <ImagePlus className="h-4 w-4" />
+            {imageBusy ? "Bearbetar bild…" : image ? "Byt bild" : "Ladda upp egen bild"}
             <input
               type="file"
               accept="image/*"
               className="hidden"
+              disabled={imageBusy}
               onChange={(ev) => {
                 const file = ev.target.files?.[0];
-                if (!file) return;
-                if (file.size > 4_000_000) {
-                  toast.error("Bilden är för stor (max 4 MB).");
-                  return;
-                }
-                const reader = new FileReader();
-                reader.onload = () => setImage(String(reader.result));
-                reader.readAsDataURL(file);
+                // Nollställ värdet så att samma fil kan väljas igen efter "Ta bort".
+                ev.target.value = "";
+                void handleImageFile(file);
               }}
             />
           </label>
           <p className="text-[11px] text-muted-foreground">
-            Utan egen bild används kategorins omslag.
+            Dra in en bild eller välj en fil. Bilden skalas ner automatiskt. Utan egen bild används
+            kategorins omslag.
           </p>
         </div>
 

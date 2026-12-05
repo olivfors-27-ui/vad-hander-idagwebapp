@@ -1,6 +1,7 @@
 import { MAP_CENTER, type CategoryId, type EventItem } from "./hander-data";
 import { curatedCategoryFor, isApiEvent, isCuratedEvent, withFeedSource } from "./event-source";
 import { categoryForEvent, resolveCategory } from "./event-category";
+import { ALL_DAY_TIME } from "./event-time";
 
 const VISIT_STOCKHOLM_URL = "https://api.visitstockholm.com/api/public-v1/events/";
 const VISIT_SWEDEN_URL = "https://data.visitsweden.com/store/search";
@@ -87,6 +88,34 @@ const addHours = (time: string) => {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 };
 
+/**
+ * Plockar ut HH:MM ur källans tidsfält. Fälten kan vara "19:00", "19.00",
+ * "19:00:00" eller en hel ISO-tid ("2026-12-05T19:00:00+01:00"). Tidigare
+ * antogs alltid "HH:MM", så ISO-tider tystnade och föll tillbaka på 12:00.
+ */
+const normalizeTime = (value: string | null | undefined): string | null => {
+  if (!value) return null;
+  const timePart = value.includes("T") ? value.slice(value.indexOf("T") + 1) : value;
+  const match = /(\d{1,2})[:.](\d{2})/.exec(timePart);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+};
+
+// Tider som bara finns i löptext, t.ex. "kl. 20:00" eller "20.00–22.00".
+const timeFromText = (text: string): string | null => {
+  const match =
+    /kl\.?\s*(\d{1,2})[:.](\d{2})/i.exec(text) ??
+    /\b(\d{1,2})[.:](\d{2})\s*(?:–|-|till)\s*\d{1,2}[.:]\d{2}/.exec(text);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+};
+
 const distanceKm = (lat: number, lng: number) => {
   const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
   const dLat = toRadians(lat - MAP_CENTER.lat);
@@ -107,7 +136,11 @@ const toEvent = ({ id, title, description, address, venue, date, start, end, lat
 }): EventItem | null => {
   const distance = distanceKm(lat, lng);
   if (!date || distance > MAX_DISTANCE_KM) return null;
-  const startTime = start && /^\d{1,2}:\d{2}/.test(start) ? start.slice(0, 5) : "12:00";
+  // Saknar källan en egen tid kan den stå i texten ("kl. 20:00" eller
+  // "20.00–22.00"). Annars är eventet oftast heldag – vi hittar aldrig på en
+  // tid (tidigare blev allt "12:00").
+  const parsedStart = normalizeTime(start) ?? timeFromText(`${title} ${description}`);
+  const startTime = parsedStart ?? ALL_DAY_TIME;
   const name = title || "Event i Stockholm";
   // Titel först, beskrivning bara som reserv. Listan fyller i när API-texten
   // inte kommit längre än till "kultur".
@@ -123,7 +156,9 @@ const toEvent = ({ id, title, description, address, venue, date, start, end, lat
     category,
     date: dateOnly(date),
     start: startTime,
-    end: end && /^\d{1,2}:\d{2}/.test(end) ? end.slice(0, 5) : addHours(startTime),
+    // Sluttid används bara när källan anger den. Ett påhittat "start + 2 h"
+    // såg ut som en riktig uppgift från arrangören, så det gör vi inte.
+    end: parsedStart ? (normalizeTime(end) ?? "") : "",
     place: venue || "Stockholm",
     address: address || "Stockholm",
     price: price ?? 0,
@@ -274,7 +309,7 @@ function normalizeVisitSwedenChild(child: VisitSwedenChild): EventItem | null {
     address,
     venue: graphValue(addressNode, "schema:addressLocality") || address,
     date: startDate,
-    start: startDate.includes("T") ? startDate.slice(11, 16) : "12:00",
+    start: startDate.includes("T") ? startDate.slice(11, 16) : "",
     lat,
     lng,
     url: graphValue(event, "schema:url") || (typeof event["@id"] === "string" ? event["@id"] : undefined),

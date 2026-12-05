@@ -1,3 +1,4 @@
+import "@/styles/search-fixes.css";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -11,6 +12,7 @@ import {
   isEventVisible,
   useHander,
 } from "@/lib/hander-store";
+import { eventTimeLabel } from "@/lib/event-time";
 import { cn } from "@/lib/utils";
 
 type Tab = "for-dig" | "inte-personaliserad";
@@ -130,7 +132,7 @@ export function DesktopExplore({ initialQuery = "" }: { initialQuery?: string })
               <span className="hander-explore-overlay" aria-hidden>
                 <span className="block text-xs font-extrabold leading-tight">{event.name}</span>
                 <span className="mt-0.5 block text-[11px] opacity-90">
-                  {formatDay(event.date)} · {event.start}
+                  {formatDay(event.date)} · {eventTimeLabel(event)}
                 </span>
               </span>
               <span className="hander-explore-badges">

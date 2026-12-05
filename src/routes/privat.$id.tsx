@@ -8,6 +8,7 @@ import { Avatar, EventCover } from "@/components/hander/EventBits";
 import { MAX_EVENT_GUESTS } from "@/lib/event-admin";
 import { userById, type InviteStatus } from "@/lib/hander-data";
 import { formatDay, useHander } from "@/lib/hander-store";
+import { eventTimeLabel } from "@/lib/event-time";
 import { appUrl } from "@/lib/app-url";
 
 export const Route = createFileRoute("/privat/$id")({
@@ -84,8 +85,7 @@ function PrivateEventPage() {
           style={{ background: "color-mix(in srgb, #E57657 9%, transparent)" }}
         >
           <p className="flex items-center gap-2 font-display text-sm font-bold text-[#2A2421]">
-            <Lock className="h-4 w-4 text-[#E45048]" /> {formatDay(event.date)} · {event.start}–
-            {event.end}
+            <Lock className="h-4 w-4 text-[#E45048]" /> {formatDay(event.date)} · {eventTimeLabel(event)}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             {event.place} · {event.address}

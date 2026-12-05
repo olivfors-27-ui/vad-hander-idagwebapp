@@ -13,6 +13,7 @@ import {
 } from "@/lib/hander-data";
 import { useGoCreate } from "@/lib/auth-guard";
 import { formatDay, isHappeningNow, useHander } from "@/lib/hander-store";
+import { eventTimeLabel, eventTimeShort } from "@/lib/event-time";
 import { cn } from "@/lib/utils";
 
 export function Avatar({ user, size = 32 }: { user: User; size?: number }) {
@@ -254,7 +255,7 @@ export function EventCard({ event, compact }: { event: EventItem; compact?: bool
             <MapPin className="h-3 w-3" /> {event.place} · {event.distance} km
           </p>
           <p className="text-xs font-semibold text-foreground">
-            {formatDay(event.date)} · {event.start}–{event.end}
+            {formatDay(event.date)} · {eventTimeLabel(event)}
           </p>
           {event.description && (
             <p className="line-clamp-2 text-xs text-muted-foreground">{event.description}</p>
@@ -335,11 +336,11 @@ export function EventCard({ event, compact }: { event: EventItem; compact?: bool
           title: event.name,
           emoji: "📍",
           gradient: CATEGORY_GRADIENT[event.category],
-          meta: `${formatDay(event.date)} ${event.start} · ${event.place}`,
+          meta: `${formatDay(event.date)} ${eventTimeLabel(event)} · ${event.place}`,
           cta: "Tryck för att se eventet i Tagalong.",
           url: absoluteUrl(`/event/${event.id}`),
           displayUrl: absoluteUrl(`/event/${event.id}`),
-          shareText: `Kolla in ${event.name} – ${formatDay(event.date)} ${event.start} på ${event.place}!`,
+          shareText: `Kolla in ${event.name} – ${formatDay(event.date)} ${eventTimeLabel(event)} på ${event.place}!`,
         }}
       />
     </article>
@@ -360,7 +361,7 @@ export function EventRow({ event }: { event: EventItem }) {
       )}
     >
       <div className="w-12 shrink-0 text-center">
-        <p className="font-display text-sm font-bold">{event.start}</p>
+        <p className="font-display text-sm font-bold">{eventTimeShort(event)}</p>
         <p className="text-[10px] text-muted-foreground">{formatDay(event.date)}</p>
       </div>
       <EventCover event={event} className="h-12 w-12 shrink-0 rounded-xl" />

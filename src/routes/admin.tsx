@@ -7,6 +7,7 @@ import { CategoryChip, EventCover, priceLabel } from "@/components/hander/EventB
 import { ModeratorEditor } from "@/components/hander/ModeratorEditor";
 import { PLACE_TYPES, type EventItem, type EventStatus } from "@/lib/hander-data";
 import { formatDay, useHander } from "@/lib/hander-store";
+import { eventTimeLabel } from "@/lib/event-time";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin")({
@@ -187,7 +188,7 @@ function AdminPage() {
                     <CategoryChip category={e.category} />
                   </div>
                   <p className="mt-1 text-xs">
-                    {formatDay(e.date)} {e.start}–{e.end} · {e.place} · {priceLabel(e.price)}
+                    {formatDay(e.date)} {eventTimeLabel(e)} · {e.place} · {priceLabel(e.price)}
                   </p>
                 </div>
               </div>

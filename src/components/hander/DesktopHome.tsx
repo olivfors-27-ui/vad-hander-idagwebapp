@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Bookmark, CalendarDays, Clock, Heart, MapPin, Share2, Sparkles } from "lucide-react";
+import { Bookmark, CalendarDays, Clock, Heart, MapPin, Share2, Sparkles, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { EventCover, priceLabel } from "@/components/hander/EventBits";
 import { ShareSheet, absoluteUrl } from "@/components/hander/ShareSheet";
@@ -11,6 +11,7 @@ import {
   type EventItem,
 } from "@/lib/hander-data";
 import { formatDay, isEventVisible, isHappeningNow, useHander } from "@/lib/hander-store";
+import { eventTimeLabel } from "@/lib/event-time";
 import { isTemporaryEvent } from "@/lib/event-source";
 import { cn } from "@/lib/utils";
 
@@ -146,6 +147,17 @@ export function DesktopHome() {
           </button>
         )}
       </div>
+
+      {(bubble !== "allt" || sponsoredBubble) && (
+        <div className="hander-filter-row">
+          <button type="button" onClick={() => selectBubble("allt")} className="hander-filter-clear">
+            <X className="h-3.5 w-3.5" /> Rensa filter
+          </button>
+          <span className="hander-filter-count">
+            {sponsoredBubble ? "Sponsrat event" : `${feed.length} event`}
+          </span>
+        </div>
+      )}
 
       <div className="hander-feed">
         {loading && <FeedSkeleton />}
@@ -290,8 +302,7 @@ function FeedCard({ event }: { event: EventItem }) {
             <CalendarDays className="h-4 w-4 shrink-0 text-primary" />
             <dt className="sr-only">Datum och tid</dt>
             <dd>
-              {formatDay(event.date)} · {event.start}
-              {event.end ? `–${event.end}` : ""}
+              {formatDay(event.date)} · {eventTimeLabel(event)}
             </dd>
           </div>
           <div className="flex items-center gap-2">
@@ -358,11 +369,11 @@ function FeedCard({ event }: { event: EventItem }) {
           title: event.name,
           emoji: category.emoji,
           gradient: CATEGORY_GRADIENT[event.category],
-          meta: `${formatDay(event.date)} ${event.start} · ${event.place}`,
+          meta: `${formatDay(event.date)} ${eventTimeLabel(event)} · ${event.place}`,
           cta: "Tryck för att se eventet i Händer.",
           url: absoluteUrl(`/event/${event.id}`),
           displayUrl: absoluteUrl(`/event/${event.id}`),
-          shareText: `Kolla in ${event.name} – ${formatDay(event.date)} ${event.start} på ${event.place}!`,
+          shareText: `Kolla in ${event.name} – ${formatDay(event.date)} ${eventTimeLabel(event)} på ${event.place}!`,
         }}
       />
     </article>

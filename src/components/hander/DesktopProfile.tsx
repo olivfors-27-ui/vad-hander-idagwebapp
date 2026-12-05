@@ -4,6 +4,7 @@ import { useState } from "react";
 import { EventCover } from "@/components/hander/EventBits";
 import { ME, userById, type EventItem } from "@/lib/hander-data";
 import { formatDay, hasEnded, useHander } from "@/lib/hander-store";
+import { eventTimeLabel } from "@/lib/event-time";
 import { cn } from "@/lib/utils";
 
 type Tab = "mina" | "sparat" | "kommande" | "inbjudna";
@@ -162,7 +163,7 @@ export function DesktopProfile() {
               <span className="hander-profile-tile-overlay" aria-hidden>
                 <span className="block truncate text-xs font-extrabold">{event.name}</span>
                 <span className="mt-0.5 block text-[11px] opacity-90">
-                  {formatDay(event.date)} · {event.start}
+                  {formatDay(event.date)} · {eventTimeLabel(event)}
                 </span>
               </span>
               {hasEnded(event) && (

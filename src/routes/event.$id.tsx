@@ -30,6 +30,7 @@ import { useGoCreate } from "@/lib/auth-guard";
 import { useProfile } from "@/lib/auth";
 import { describeDbError } from "@/lib/db-error";
 import { recordEventView } from "@/lib/event-views";
+import { eventTimeLabel, eventTimeNote } from "@/lib/event-time";
 import { CATEGORY_GRADIENT, ME, isStockholmApiEvent, userById } from "@/lib/hander-data";
 import { formatDay, useHander } from "@/lib/hander-store";
 import { truncateDescription } from "@/lib/text";
@@ -185,8 +186,13 @@ function EventPage() {
             <p className="text-[11px] font-bold uppercase text-muted-foreground">När</p>
             <p className="text-sm font-bold">{formatDay(event.date)}</p>
             <p className="text-sm">
-              {event.start}–{event.end}
+              {eventTimeLabel(event)}
             </p>
+            {eventTimeNote(event) && (
+              <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                {eventTimeNote(event)}
+              </p>
+            )}
           </div>
           <div className="rounded-2xl bg-secondary/70 p-3">
             <p className="text-[11px] font-bold uppercase text-muted-foreground">Pris</p>
@@ -404,11 +410,11 @@ function EventPage() {
           title: event.name,
           emoji: "📍",
           gradient: CATEGORY_GRADIENT[event.category],
-          meta: `${formatDay(event.date)} ${event.start} · ${event.place}`,
+          meta: `${formatDay(event.date)} ${eventTimeLabel(event)} · ${event.place}`,
           cta: "Tryck för att se eventet i Tagalong.",
           url: absoluteUrl(`/event/${event.id}`),
           displayUrl: absoluteUrl(`/event/${event.id}`),
-          shareText: `Kolla in ${event.name} – ${formatDay(event.date)} ${event.start} på ${event.place}!`,
+          shareText: `Kolla in ${event.name} – ${formatDay(event.date)} ${eventTimeLabel(event)} på ${event.place}!`,
         }}
       />
     </AppShell>

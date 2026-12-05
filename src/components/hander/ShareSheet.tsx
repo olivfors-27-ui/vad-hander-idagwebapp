@@ -1,3 +1,4 @@
+import "@/styles/share-event-fixes.css";
 import { Check, Copy, Send, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";

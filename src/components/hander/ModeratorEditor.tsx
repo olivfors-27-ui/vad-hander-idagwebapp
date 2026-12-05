@@ -7,6 +7,7 @@ import { PinPlacer } from "@/components/hander/PinPlacer";
 import { distanceFromHome } from "@/lib/geocode";
 import { CATEGORIES, MAP_CENTER, USERS, type CategoryId, type EventItem } from "@/lib/hander-data";
 import { formatDay } from "@/lib/hander-store";
+import { eventTimeLabel } from "@/lib/event-time";
 import { cn } from "@/lib/utils";
 
 export const REJECT_REASONS = [
@@ -277,7 +278,7 @@ export function ModeratorEditor({
             <section className="rounded-2xl border border-border bg-card p-3 text-xs">
               <p className="font-semibold">{draft.name}</p>
               <p className="text-muted-foreground">
-                {formatDay(draft.date)} {draft.start}–{draft.end} · {draft.place} · {priceLabel(draft.price)}
+                {formatDay(draft.date)} {eventTimeLabel(draft)} · {draft.place} · {priceLabel(draft.price)}
               </p>
               <p className="mt-1 text-muted-foreground">{draft.address}</p>
             </section>

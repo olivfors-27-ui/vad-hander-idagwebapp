@@ -20,6 +20,7 @@ import { describeDbError } from "@/lib/db-error";
 import { useEventViewCounts } from "@/lib/event-views";
 import { distanceFromHome, isInSweden, type GeoHit } from "@/lib/geocode";
 import { formatDay, useHander } from "@/lib/hander-store";
+import { eventTimeLabel } from "@/lib/event-time";
 import { appUrl } from "@/lib/app-url";
 import { SPONSORSHIP, sponsorshipPriceLabel } from "@/lib/sponsorship";
 import { cn } from "@/lib/utils";
@@ -111,7 +112,7 @@ function ManageEventPage() {
           <div className="space-y-4">
             <div className="rounded-2xl border border-border bg-card p-4">
               <p className="flex items-center gap-2 text-sm font-bold text-[#2A2421]">
-                {formatDay(event.date)} · {event.start}–{event.end}
+                {formatDay(event.date)} · {eventTimeLabel(event)}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
                 {event.place} · {event.address}

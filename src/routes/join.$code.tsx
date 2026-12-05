@@ -11,6 +11,7 @@ import { MAX_EVENT_GUESTS } from "@/lib/event-admin";
 import { ME, userById, type EventItem, type User } from "@/lib/hander-data";
 import type { GuestRow } from "@/lib/private-event-invites";
 import { formatDay, useHander } from "@/lib/hander-store";
+import { eventTimeLabel } from "@/lib/event-time";
 import { truncateDescription } from "@/lib/text";
 
 export const Route = createFileRoute("/join/$code")({
@@ -162,7 +163,7 @@ function JoinPage() {
           </p>
           <h2 className="mt-1 font-display text-2xl font-bold text-[#2A2421]">{event.name}</h2>
           <p className="mt-1 text-sm text-[#8C7A6B]">
-            {formatDay(event.date)} · {event.start}–{event.end}
+            {formatDay(event.date)} · {eventTimeLabel(event)}
           </p>
           <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-[#E45048]">
             <MapPin className="h-3.5 w-3.5" /> {event.place || "Plats ej angiven"}

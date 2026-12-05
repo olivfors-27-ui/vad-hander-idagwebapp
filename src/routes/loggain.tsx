@@ -6,6 +6,7 @@ import { AppShell } from "@/components/hander/AppShell";
 import {
   currentSession,
   isAuthConfigured,
+  isLocalDemoAccount,
   signIn,
   signOut,
   signUp,
@@ -15,9 +16,10 @@ import {
 export const Route = createFileRoute("/loggain")({
   // Skyddade sidor skickar med ?redirect=/skapa så att inloggningen fortsätter
   // där användaren var på väg.
-  validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
+  validateSearch: (search: Record<string, unknown>): { redirect?: string; mode?: "register" } => {
     const redirect = typeof search["redirect"] === "string" ? search["redirect"] : undefined;
-    return redirect ? { redirect } : {};
+    const mode = search["mode"] === "register" ? ("register" as const) : undefined;
+    return { ...(redirect ? { redirect } : {}), ...(mode ? { mode } : {}) };
   },
   head: () => ({
     meta: [
@@ -32,11 +34,14 @@ type Mode = "login" | "register";
 
 function LoginPage() {
   const router = useRouter();
-  const { redirect } = Route.useSearch();
+  const { redirect, mode: startMode } = Route.useSearch();
   const account = useAccount();
   const configured = isAuthConfigured();
+  // Utan Supabase-nycklar används ett lokalt demokonto i stället – då ska
+  // formuläret gå att använda i stället för att vara avstängt.
+  const localMode = isLocalDemoAccount();
 
-  const [mode, setMode] = useState<Mode>("login");
+  const [mode, setMode] = useState<Mode>(startMode ?? "login");
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -123,12 +128,17 @@ function LoginPage() {
           </div>
         ) : (
           <>
-            {!configured && (
+            {localMode ? (
+              <div className="rounded-2xl border border-border bg-accent/60 p-4 text-xs leading-relaxed text-muted-foreground">
+                Demoläge: kontot sparas bara i den här webbläsaren. Välj valfritt mejl och ett
+                lösenord på minst 6 tecken så skapas ett lokalt konto direkt.
+              </div>
+            ) : !configured ? (
               <div className="rounded-2xl border border-border bg-accent/60 p-4 text-xs leading-relaxed text-muted-foreground">
                 Konton är inte kopplade ännu på den här installationen. Ägaren behöver lägga in
                 Supabase-nycklar i Cloudflare-inställningarna.
               </div>
-            )}
+            ) : null}
 
             <div className="grid grid-cols-2 gap-1 rounded-2xl bg-accent p-1">
               {(["login", "register"] as Mode[]).map((m) => (
@@ -215,7 +225,7 @@ function LoginPage() {
 
               <button
                 type="submit"
-                disabled={busy || !configured}
+                disabled={busy || (!configured && !localMode)}
                 className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-4 text-sm font-bold text-primary-foreground shadow-[var(--shadow-pin)] disabled:opacity-50"
               >
                 {busy ? <Loader2 className="size-4 animate-spin" /> : mode === "login" ? <LogIn className="size-4" /> : <Mail className="size-4" />}

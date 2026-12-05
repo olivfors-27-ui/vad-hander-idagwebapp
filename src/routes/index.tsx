@@ -15,6 +15,7 @@ import {
 import type { Plan } from "@/lib/hander-plans";
 import { useIsLoggedIn } from "@/lib/auth-guard";
 import { formatDay, isEventVisible, useHander } from "@/lib/hander-store";
+import { eventTimeLabel } from "@/lib/event-time";
 import { isTemporaryEvent } from "@/lib/event-source";
 import { useDesktop } from "@/lib/use-desktop";
 
@@ -153,7 +154,7 @@ function PopularCard({ event }: { event: EventItem }) {
           <span className="truncate">{event.place}</span>
         </p>
         <p className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold opacity-90">
-          <Clock className="h-3 w-3 shrink-0" /> {formatDay(event.date)} · {event.start}
+          <Clock className="h-3 w-3 shrink-0" /> {formatDay(event.date)} · {eventTimeLabel(event)}
         </p>
       </div>
     </Link>
@@ -179,7 +180,7 @@ function SponsoredCard({ event }: { event: EventItem }) {
             <span className="truncate">{event.place}</span>
           </span>
           <span className="flex shrink-0 items-center gap-1">
-            <Clock className="h-3 w-3 shrink-0" /> {formatDay(event.date)} · {event.start}
+            <Clock className="h-3 w-3 shrink-0" /> {formatDay(event.date)} · {eventTimeLabel(event)}
           </span>
         </p>
         <p className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -220,7 +221,7 @@ const isMine = (p: Plan) =>
 function PlanInviteRow({ plan, event }: { plan: Plan; event?: EventItem | undefined }) {
   const slot = plan.slots[0];
   const title = event?.name ?? plan.title;
-  const date = event ? `${formatDay(event.date)} · ${event.start}–${event.end}` : slot?.label;
+  const date = event ? `${formatDay(event.date)} · ${eventTimeLabel(event)}` : slot?.label;
   const place = event?.place ?? plan.place;
   return (
     <Link
@@ -277,7 +278,7 @@ function OrganizedRow({ event }: { event: EventItem }) {
       <span className="absolute inset-x-3 bottom-3 min-w-0 pr-24 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,.5)]">
         <span className="block truncate text-sm font-semibold">{event.name}</span>
         <span className="mt-0.5 block truncate text-[11px] font-medium text-white/85">
-          {formatDay(event.date)} · {event.start} · {event.interested.length} intresserade
+          {formatDay(event.date)} · {eventTimeLabel(event)} · {event.interested.length} intresserade
         </span>
       </span>
       <span className={`absolute right-3 top-3 rounded-full border border-[#465BC4]/70 px-2.5 py-1 text-[10px] font-semibold shadow-sm ${status.cls}`}>

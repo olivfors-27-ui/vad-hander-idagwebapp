@@ -23,6 +23,7 @@ import {
 import { useIsLoggedIn } from "@/lib/auth-guard";
 import { useEventViewCounts } from "@/lib/event-views";
 import { formatDay, hasEnded, useHander } from "@/lib/hander-store";
+import { eventTimeLabel } from "@/lib/event-time";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/arrangor")({
@@ -198,7 +199,7 @@ function OrganizerEventCard({
             </div>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            {formatDay(event.date)} · {event.start}–{event.end} · {event.place}
+            {formatDay(event.date)} · {eventTimeLabel(event)} · {event.place}
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <CategoryChip category={event.category} />
