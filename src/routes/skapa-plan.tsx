@@ -55,9 +55,12 @@ const EMOJIS = ["🎉", "🍕", "🎬", "⚽️", "🎧", "☕️", "🏖️", "
 const GRADIENT_KEYS = ["fest", "musik", "sport", "mat", "kultur", "ovrigt"] as const;
 
 const TIME_PRESETS = [
-  { start: "14:00", end: "18:00", label: "Eftermiddag" },
-  { start: "18:00", end: "22:00", label: "Kväll" },
-  { start: "20:00", end: "00:00", label: "Sent" },
+  { start: "09:00", end: "12:00", label: "Förmiddag" },
+  { start: "12:00", end: "16:00", label: "Eftermiddag" },
+  { start: "16:00", end: "19:00", label: "Tidig kväll" },
+  { start: "18:00", end: "21:00", label: "Kväll" },
+  { start: "19:00", end: "22:00", label: "Sen kväll" },
+  { start: "20:00", end: "00:00", label: "Natt" },
 ];
 
 /** Exakta klockslag i 30-minuterssteg mellan 10:00 och 23:30. */

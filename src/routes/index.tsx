@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Clock, Lock, MapPin, Sparkles, Users } from "lucide-react";
+import { ArrowRight, Clock, Lock, MapPin, Plus, Sparkles, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/hander/AppShell";
 import { DesktopHome } from "@/components/hander/DesktopHome";
@@ -363,13 +363,25 @@ function Home() {
                 <SponsoredCard key={e.id} event={e} />
               ))}
               {sponsored.length === 0 && (
-                <div className="rounded-2xl border border-dashed border-border p-5 text-center">
-                  <Sparkles className="mx-auto h-5 w-5 text-[#627BD8]" />
-                  <p className="mt-1 text-sm font-bold">Inga sponsrade events ännu</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Sponsring blir möjlig först när ett event skapats och godkänts av en moderator.
-                  </p>
-                </div>
+                <Link
+                  to="/arrangor"
+                  aria-label="Ansök om sponsring för ditt event"
+                  className="flex items-center gap-3 rounded-2xl border border-[#e57657]/30 bg-[#FDEBE7] p-3.5 transition-transform active:scale-[0.99]"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e57657] text-white shadow-[0_6px_14px_-6px_rgba(229,118,87,0.85)]">
+                    <Sparkles className="h-5 w-5" strokeWidth={2.4} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-bold leading-snug">
+                      Vill du ge ditt event extra exponering?
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      Ansök om sponsring via arrangörspanelen så kan ditt event lyftas här.
+                      Sponsring blir möjlig först när ett event skapats och godkänts av en moderator.
+                    </span>
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[#e57657]" />
+                </Link>
               )}
             </div>
           </section>
@@ -392,17 +404,27 @@ function Home() {
           <div className="space-y-2 px-4">
             {organized.length > 0 ? (
               organized.map((e) => <OrganizedRow key={e.id} event={e} />)
-            ) : loggedIn ? (
+            ) : (
+              /* Tomt läge för både inloggade och utloggade: /skapa skickar vidare till inloggning. */
               <Link
                 to="/skapa"
-                className="block rounded-2xl border border-dashed border-border p-4 text-center"
+                aria-label="Skapa ett event"
+                className="flex items-center gap-3 rounded-2xl border border-[#e57657]/35 bg-[#F7E5D5] p-3.5 shadow-[0_8px_20px_-16px_rgba(229,118,87,0.9)] transition-transform active:scale-[0.99]"
               >
-                <p className="text-sm font-bold">Du organiserar inga event ännu</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Skapa ditt första event med +-knappen →
-                </p>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#e57657] text-white shadow-[0_6px_14px_-6px_rgba(229,118,87,0.85)]">
+                  <Plus className="h-5 w-5" strokeWidth={2.8} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold">Du organiserar inga event ännu</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    {loggedIn
+                      ? "Tryck på pluset och sätt ihop ditt första event."
+                      : "Skapa ett event – vi loggar in dig först."}
+                  </span>
+                </span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#e57657]" />
               </Link>
-            ) : null}
+            )}
           </div>
         </section>
 
@@ -424,17 +446,27 @@ function Home() {
                   event={p.eventId ? events.find((e) => e.id === p.eventId) : undefined}
                 />
               ))
-            ) : loggedIn ? (
+            ) : (
+              /* Tomt läge även utloggad, samma form som sektionen ovan men plan-CTA. */
               <Link
-                to="/skapa"
-                className="block rounded-2xl border border-dashed border-border p-4 text-center"
+                to="/skapa-plan"
+                aria-label="Skapa en plan"
+                className="flex items-center gap-3 rounded-2xl border border-[#e7a057]/35 bg-[#FBEBDA] p-3.5 shadow-[0_8px_20px_-16px_rgba(231,160,87,0.9)] transition-transform active:scale-[0.99]"
               >
-                <p className="text-sm font-bold">Inga aktiva inbjudningar än</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Skapa en plan och bjud in kompisgänget →
-                </p>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#e7a057] text-white shadow-[0_6px_14px_-6px_rgba(231,160,87,0.85)]">
+                  <Users className="h-5 w-5" strokeWidth={2.6} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold">Inga aktiva inbjudningar än</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    {loggedIn
+                      ? "Skapa en plan och bjud in kompisgänget."
+                      : "Skapa en plan – alla svarar utan konto."}
+                  </span>
+                </span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#e7a057]" />
               </Link>
-            ) : null}
+            )}
           </div>
         </section>
           </>
