@@ -23,12 +23,14 @@ export function TopBar({ title, subtitle }: { title: string; subtitle?: string |
   return (
     <header className="shrink-0 sticky top-0 z-30 hander-topbar">
       <div className="hander-topbar-inner flex items-center justify-between gap-3 px-4 pb-3 pt-3.5">
-        {/* Neutral cirkel som placeholder för appens logotyp. */}
+        {/* Appens logotyp. */}
         <div
-          className="hander-logo-placeholder h-9 w-9 shrink-0 rounded-full"
-          aria-label="Logotyp"
+          className="hander-logo-placeholder flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full"
+          aria-label="Tagalong"
           role="img"
-        />
+        >
+          <img src="/tagalong-mark.png" alt="" className="h-full w-full object-contain" />
+        </div>
         {/* Underrubrikplatsen reserveras alltid så att titeln ligger på samma nivå på alla sidor. */}
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-display text-[19px] font-bold leading-tight">{title}</h1>

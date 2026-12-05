@@ -10,11 +10,17 @@
 // tillbaka på projektets Site URL, som ofta är just http://localhost:3000.
 const LOOPBACK = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
 
+// Cloudflare Pages-adressen (hander.pages.dev och förhandsvisningarna på
+// *.pages.dev) är plattformens adress, inte varumärket. Kör appen på en egen
+// domän ska mejl- och delningslänkar gå dit (tagalongwith.me) i stället.
+
 const configured = ((import.meta.env["VITE_APP_URL"] as string | undefined) ?? "")
   .trim()
   .replace(/\/+$/, "");
 
 const browserOrigin = typeof window !== "undefined" ? window.location.origin : "";
+
+const PAGES_DEV = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.pages\.dev$/i;
 
 const configuredIsLoopback = LOOPBACK.test(configured);
 const browserIsLoopback = LOOPBACK.test(browserOrigin);
@@ -23,15 +29,30 @@ const browserIsLoopback = LOOPBACK.test(browserOrigin);
 export const APP_URL_IGNORED_LOOPBACK =
   Boolean(configured) && configuredIsLoopback && Boolean(browserOrigin) && !browserIsLoopback;
 
-const base = APP_URL_IGNORED_LOOPBACK ? browserOrigin : configured || browserOrigin;
+const PLATFORM_URL_OVERRIDDEN =
+  Boolean(configured) &&
+  PAGES_DEV.test(configured) &&
+  Boolean(browserOrigin) &&
+  !browserIsLoopback &&
+  !PAGES_DEV.test(browserOrigin);
+
+const base =
+  APP_URL_IGNORED_LOOPBACK || PLATFORM_URL_OVERRIDDEN ? browserOrigin : configured || browserOrigin;
 
 /** Appens publika bas-URL utan avslutande snedstreck. */
 export const APP_URL = base.replace(/\/+$/, "");
 
 /** True när bas-URL:en kommer från VITE_APP_URL. */
-export const APP_URL_CONFIGURED = Boolean(configured) && !APP_URL_IGNORED_LOOPBACK;
+export const APP_URL_CONFIGURED =
+  Boolean(configured) && !APP_URL_IGNORED_LOOPBACK && !PLATFORM_URL_OVERRIDDEN;
 
 if (APP_URL_IGNORED_LOOPBACK) {
+  console.warn(
+    `[tagalong] VITE_APP_URL pekar på ${configured} men appen körs på ${browserOrigin} – använder ${browserOrigin} i länkar i stället.`,
+  );
+}
+
+if (PLATFORM_URL_OVERRIDDEN) {
   console.warn(
     `[tagalong] VITE_APP_URL pekar på ${configured} men appen körs på ${browserOrigin} – använder ${browserOrigin} i länkar i stället.`,
   );

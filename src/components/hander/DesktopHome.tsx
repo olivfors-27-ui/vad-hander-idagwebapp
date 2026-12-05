@@ -80,7 +80,7 @@ export function DesktopHome() {
     <div className="hander-home">
       <header className="hander-home-head">
         <div>
-          <h1 className="font-display text-2xl font-extrabold tracking-tight">Vad Händer Idag?</h1>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight">Tagalong</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">Hitta skoj i Stockholm idag</p>
         </div>
         <Link
@@ -370,7 +370,7 @@ function FeedCard({ event }: { event: EventItem }) {
           emoji: category.emoji,
           gradient: CATEGORY_GRADIENT[event.category],
           meta: `${formatDay(event.date)} ${eventTimeLabel(event)} · ${event.place}`,
-          cta: "Tryck för att se eventet i Händer.",
+          cta: "Tryck för att se eventet i Tagalong.",
           url: absoluteUrl(`/event/${event.id}`),
           displayUrl: absoluteUrl(`/event/${event.id}`),
           shareText: `Kolla in ${event.name} – ${formatDay(event.date)} ${eventTimeLabel(event)} på ${event.place}!`,

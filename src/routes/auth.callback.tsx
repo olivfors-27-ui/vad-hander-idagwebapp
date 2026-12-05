@@ -14,6 +14,16 @@ export const Route = createFileRoute("/auth/callback")({
 /** Landningssida för mejllänkar (bekräftelse/inloggning). Supabase-js växlar
  *  koden i URL:en till en session automatiskt (detectSessionInUrl); här väntar
  *  vi in det, med en manuell fallback för pkce-flödet. */
+/** Supabase svarar på engelska – visa en begriplig svensk mening i stället. */
+function swedishLinkError(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes("expired") || m.includes("invalid") || m.includes("not found")) {
+    return "Länken har gått ut eller är redan använd. Skapa kontot igen eller logga in med mejl och lösenord.";
+  }
+  if (m.includes("access_denied") || m.includes("denied")) return "Länken nekades. Prova logga in i stället.";
+  return message;
+}
+
 function AuthCallback() {
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +34,7 @@ function AuthCallback() {
     const url = new URL(window.location.href);
     const urlError = url.searchParams.get("error_description") ?? url.searchParams.get("error");
     if (urlError) {
-      setError(decodeURIComponent(urlError));
+      setError(swedishLinkError(decodeURIComponent(urlError)));
       return;
     }
 
@@ -53,7 +63,7 @@ function AuthCallback() {
       }
       await new Promise((resolve) => setTimeout(resolve, 400));
       if (!(await check()) && !cancelled) {
-        setError("Länken verkar ogiltig eller för gammal. Prova logga in igen.");
+        setError("Länken verkar ogiltig eller för gammal. Logga in med mejl och lösenord.");
       }
     };
 

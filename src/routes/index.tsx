@@ -22,13 +22,13 @@ import { useDesktop } from "@/lib/use-desktop";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Vad Händer Idag?" },
+      { title: "Tagalong" },
       {
         name: "description",
         content:
           "Hitta skoj i Stockholm idag. Upptäck events och aktiviteter nära dig och planera med kompisar – alla svarar utan konto.",
       },
-      { property: "og:title", content: "Vad Händer Idag?" },
+      { property: "og:title", content: "Tagalong" },
       {
         property: "og:description",
         content: "Hitta skoj i Stockholm idag och planera med kompisar.",
@@ -319,14 +319,14 @@ function Home() {
   const desktop = useDesktop();
   if (desktop) {
     return (
-      <AppShell title="Vad Händer Idag?">
+      <AppShell title="Tagalong">
         <DesktopHome />
       </AppShell>
     );
   }
 
   return (
-    <AppShell title="Vad Händer Idag?" subtitle="Hitta skoj i Stockholm idag">
+    <AppShell title="Tagalong" subtitle="Hitta skoj i Stockholm idag">
       <div className="relative space-y-7 pb-4 pt-5">
         {/* Flikar: Upptäck (allt) och Sponsrat (betald placering). */}
         <div className="mx-4 flex gap-1 rounded-full bg-[#F7E5D5] p-1">

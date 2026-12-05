@@ -234,7 +234,7 @@ function LoginPage() {
 
               <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
                 {mode === "register"
-                  ? "Du får ett mejl med en bekräftelselänk. Efter det loggar du in som vanligt."
+                  ? "Kontot skapas direkt – du loggas in på en gång, inget mejl behövs."
                   : "Har du inget konto? Byt till \"Skapa konto\" ovan."}
               </p>
             </form>

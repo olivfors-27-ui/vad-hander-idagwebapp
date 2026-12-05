@@ -1681,18 +1681,17 @@
   color: var(--foreground);
 }
 
-.hander-logo-mark {
-  display: grid;
+.hander-logo-wordmark {
+  height: 32px;
+  width: auto;
+  max-width: 100%;
+}
+
+.hander-logo-mark-img {
   width: 34px;
   height: 34px;
   flex-shrink: 0;
-  place-items: center;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #e57657, #e45048);
-  color: #fffdf9;
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 800;
+  object-fit: contain;
 }
 
 .hander-sidebar-nav {

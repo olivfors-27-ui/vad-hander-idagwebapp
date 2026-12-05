@@ -93,6 +93,62 @@ Under **Authentication → URL Configuration** i Supabase-dashboarden:
   För lokal utveckling även `http://127.0.0.1:4173/auth/callback` och
   `http://localhost:4173/auth/callback`.
 
+### Bekräftelsemejlet ("localhost couldnt connect" + omärkt mejl)
+
+Två symptom, samma orsak: projektets **Site URL** står kvar på
+`http://localhost:3000`, och appens adress finns inte bland **Redirect URLs**.
+Då skickar Supabase mejlet till Site URL i stället för till appen – på mobilen
+blir det "localhost kunde inte ansluta" – och mejlet är Supabases gråa
+standardmall, så det syns inte att det är vårt.
+
+Ett kommando fixar båda. Skapa en token på
+<https://supabase.com/dashboard/account/tokens> och kör:
+
+```bash
+SUPABASE_ACCESS_TOKEN=sbp_... bun run auth:setup --dry-run   # visa ändringarna
+SUPABASE_ACCESS_TOKEN=sbp_... bun run auth:setup             # spara
+```
+
+`auth:setup` (`scripts/configure-supabase-auth.mjs`) sätter Site URL till appens
+publika adress, lägger till `<adress>`, `<adress>/auth/callback`,
+`<adress>/valkommen`, `<adress>/**`, `www`-varianten, `hander.pages.dev` med
+förhandsvisningsdomäner på `pages.dev` samt `localhost:4173`/`127.0.0.1:4173` för
+lokal utveckling. Den skriver också in ämnesraden *Bekräfta ditt konto på
+Tagalong* och mallen i `supabase/email-templates/bekrafta-konto.html`.
+
+Annan adress än standard (`https://tagalongwith.me`, som också är appens
+kanoniska adress – projektref läses från `supabase/config.toml`):
+
+```bash
+SUPABASE_ACCESS_TOKEN=sbp_... bun run auth:setup --app-url https://tagalong.se
+```
+
+Samma sak går att göra för hand: **Authentication → URL Configuration** (Site URL
++ Redirect URLs) och **Authentication → Emails → Confirm signup** (klistra in
+mallen).
+
+För att mejlet ska komma från en egen avsändare i stället för Supabases
+testavsändare – den når bara projektets egna medlemmar, två mejl i timmen –
+sätter skriptet även SMTP. Med Gmail räcker ett app-lösenord; lägg det i en fil
+så hamnar det aldrig i shell-historiken:
+
+```bash
+SUPABASE_ACCESS_TOKEN=sbp_... bun run auth:setup --dry-run \
+  --smtp gmail --smtp-from du@gmail.com --smtp-pass-file ~/.secrets/gmail-app-losenord
+SUPABASE_ACCESS_TOKEN=sbp_... bun run auth:setup \
+  --smtp gmail --smtp-from du@gmail.com --smtp-pass-file ~/.secrets/gmail-app-losenord
+```
+
+`--smtp` känner igen `gmail`, `resend`, `outlook` och `brevo` och fyller då i host
+och port; annars anger du `--smtp-host`/`--smtp-port` själv. `--smtp-user` är
+användarnamnet hos leverantören (standard: samma som `--smtp-from`) och
+avsändarnamnet blir *Tagalong* om du inte anger `--sender-name`. Lösenordet kan
+ochå läsas från `SMTP_PASS`, men en fil är säkrare. Skriptet skriver aldrig ut
+det – bara antal tecken.
+
+Efter ändringen: skicka ett **nytt** mejl. Länkar som redan skickats behåller sin
+gamla adress.
+
 Koden skickar `emailRedirectTo: <VITE_APP_URL>/auth/callback` vid registrering,
 så `VITE_APP_URL` måste vara appens riktiga publika adress – aldrig `localhost`.
 Pekar `VITE_APP_URL` på localhost medan appen körs på en publik adress ignoreras
