@@ -278,7 +278,7 @@ function FeedCard({ event }: { event: EventItem }) {
       </header>
 
       <Link to="/event/$id" params={{ id: event.id }} aria-label={`Öppna ${event.name}`}>
-        <EventCover event={event} className="aspect-[4/3] w-full" />
+        <EventCover event={event} className="aspect-[16/9] w-full" />
       </Link>
 
       <div className="space-y-3 p-4">
@@ -389,7 +389,7 @@ function FeedSkeleton() {
             <span className="h-10 w-10 rounded-full bg-secondary" />
             <span className="h-3 w-32 rounded-full bg-secondary" />
           </div>
-          <div className="aspect-[4/3] w-full bg-secondary" />
+          <div className="aspect-[16/9] w-full bg-secondary" />
           <div className="space-y-2 p-4">
             <span className="block h-4 w-2/3 rounded-full bg-secondary" />
             <span className="block h-3 w-full rounded-full bg-secondary" />

@@ -5,10 +5,15 @@ import { CURATED_PLACES } from "./curated-places";
 export type CategoryId =
   | "musik"
   | "fest"
+  | "uteliv"
   | "student"
   | "sport"
   | "mat"
   | "kultur"
+  | "film"
+  | "teater"
+  | "marknad"
+  | "familj"
   | "shopping"
   | "plugg"
   | "utomhus"
@@ -23,10 +28,15 @@ export type Category = {
 export const CATEGORIES: Category[] = [
   { id: "musik", label: "Musik", emoji: "🎵" },
   { id: "fest", label: "Fest", emoji: "🎉" },
+  { id: "uteliv", label: "Uteliv", emoji: "🍸" },
   { id: "student", label: "Student", emoji: "🎓" },
   { id: "sport", label: "Sport", emoji: "🏀" },
   { id: "mat", label: "Mat", emoji: "🍔" },
   { id: "kultur", label: "Kultur", emoji: "🎨" },
+  { id: "film", label: "Film", emoji: "🎬" },
+  { id: "teater", label: "Teater", emoji: "🎭" },
+  { id: "marknad", label: "Marknad", emoji: "🧺" },
+  { id: "familj", label: "Familj", emoji: "👧" },
   { id: "shopping", label: "Shopping", emoji: "🛍" },
   { id: "plugg", label: "Plugg", emoji: "📚" },
   { id: "utomhus", label: "Utomhus", emoji: "🌳" },
@@ -433,10 +443,15 @@ export const FEED: FeedItem[] = [];
 export const CATEGORY_COLOR: Record<CategoryId, string> = {
   musik: "#D4A017", // guld
   fest: "#E66A9B", // rosa
+  uteliv: "#C2410C", // bränd orange
   student: "#3157C8", // blå
   sport: "#E4473D", // röd
   mat: "#278A52", // grön
   kultur: "#7938B8", // lila
+  film: "#7A3BB5", // violett
+  teater: "#B23A48", // vinröd
+  marknad: "#8A6D3B", // mässing
+  familj: "#2F8F83", // teal
   shopping: "#737780", // grå
   plugg: "#E87524", // orange
   utomhus: "#62BDEB", // ljusblå
@@ -447,10 +462,15 @@ export const CATEGORY_COLOR: Record<CategoryId, string> = {
 export const CATEGORY_GRADIENT: Record<CategoryId, string> = {
   musik: "linear-gradient(135deg,#E57657,#EAB24F)",
   fest: "linear-gradient(135deg,#E45048,#E7A057)",
+  uteliv: "linear-gradient(135deg,#C2410C,#E45048)",
   student: "linear-gradient(135deg,#E7A057,#EAB24F)",
   sport: "linear-gradient(135deg,#627BD8,#627BD8)",
   mat: "linear-gradient(135deg,#E57657,#EAB24F)",
   kultur: "linear-gradient(135deg,#465BC4,#E57657)",
+  film: "linear-gradient(135deg,#7A3BB5,#E45048)",
+  teater: "linear-gradient(135deg,#B23A48,#E7A057)",
+  marknad: "linear-gradient(135deg,#8A6D3B,#EAB24F)",
+  familj: "linear-gradient(135deg,#2F8F83,#627BD8)",
   shopping: "linear-gradient(135deg,#627BD8,#D7DDF5)",
   plugg: "linear-gradient(135deg,#465BC4,#D7DDF5)",
   utomhus: "linear-gradient(135deg,#627BD8,#D7DDF5)",

@@ -983,8 +983,12 @@ export function hasEnded(e: EventItem, now = new Date()) {
   ).padStart(2, "0")}`;
   if (e.date > today) return false;
   if (e.date < today) return true;
-  const end = minutes(e.end);
   const start = minutes(e.start);
+  // Heldag/okänd starttid ("Hela dagen") gäller hela dagen – den ska inte
+  // räknas som avslutad bara för att klockan passerat midnatt.
+  if (!Number.isFinite(start)) return false;
+  // Saknas sluttid räknas eventet som pågående till dagens slut.
+  const end = e.end?.trim() ? minutes(e.end) : 23 * 60 + 59;
   // sluttid tidigare på dygnet än starttid = eventet går över midnatt
   if (end < start) return false;
   return now.getHours() * 60 + now.getMinutes() > end;

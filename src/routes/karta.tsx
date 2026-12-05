@@ -72,15 +72,30 @@ function ApiEventsToggle({ on, onChange }: { on: boolean; onChange: (next: boole
   );
 }
 
+// Vyns minne: filter, sortering och läge behålls när man öppnar ett event och
+// går tillbaka – man slipper filtrera om varje gång.
+const mapMemory: { filters: Filters; sort: SortMode; view: "karta" | "lista" } = {
+  filters: defaultFilters,
+  sort: "relevans",
+  view: "karta",
+};
+
 function MapPage() {
   const store = useHander();
   const navigate = useNavigate();
-  const [filters, setFilters] = useState<Filters>(defaultFilters);
+  const [filters, setFilters] = useState<Filters>(mapMemory.filters);
   const [source, setSource] = useState<SourceTab>("bada");
   const [showApiEvents, setShowApiEvents] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [view, setView] = useState<"karta" | "lista">("karta");
-  const [sort, setSort] = useState<SortMode>("relevans");
+  const [view, setView] = useState<"karta" | "lista">(mapMemory.view);
+  const [sort, setSort] = useState<SortMode>(mapMemory.sort);
+
+  useEffect(() => {
+    mapMemory.filters = filters;
+    mapMemory.sort = sort;
+    mapMemory.view = view;
+  }, [filters, sort, view]);
+
   const [selected, setSelected] = useState<EventItem | null>(null);
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -141,28 +156,7 @@ function MapPage() {
           </div>
           {/* Toggle + filter hålls på samma rad med tydlig luft mellan knapparna. */}
           <div className="map-controls flex items-center gap-3">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={false}
-              aria-label="Visa karta"
-              onClick={() => setView("karta")}
-              className="map-view-toggle-pill flex h-11 w-[156px] shrink-0 items-center justify-between rounded-full pl-2 pr-1.5"
-            >
-              <span className="flex items-center justify-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold uppercase text-[#E45048]">
-                <List className="h-4 w-4 shrink-0" />
-                <span className="w-[42px] text-left">lista</span>
-              </span>
-              <span
-                className="map-toggle-track relative flex h-7 w-11 shrink-0 items-center justify-start rounded-full px-1"
-                aria-hidden
-              >
-                <span
-                  className="map-toggle-knob h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,.25)] transition-transform duration-200"
-                  style={{ transform: "translateX(16px)" }}
-                />
-              </span>
-            </button>
+            <ViewToggle view={view} onChange={setView} />
             <FilterButton filters={filters} onOpen={() => setSheetOpen(true)} />
             <ApiEventsToggle on={showApiEvents} onChange={setShowApiEvents} />
           </div>
@@ -209,14 +203,9 @@ function MapPage() {
               <div className="flex items-center gap-2">
                 <FilterButton filters={filters} onOpen={() => setSheetOpen(true)} />
                 <ApiEventsToggle on={showApiEvents} onChange={setShowApiEvents} />
-                <button
-                  type="button"
-                  onClick={() => setView("lista")}
-                  aria-label="Visa lista"
-                  className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-card/90 text-foreground shadow-sm transition-colors hover:bg-secondary"
-                >
-                  <List className="h-4 w-4" />
-                </button>
+                <div className="ml-auto">
+                  <ViewToggle view={view} onChange={setView} />
+                </div>
               </div>
               <QuickFilters filters={filters} setFilters={setFilters} />
               <SourceTabs variant="mobile" className="mt-1" value={source} onChange={setSource} />
@@ -322,6 +311,46 @@ function MapPage() {
         setFilters={setFilters}
       />
     </AppShell>
+  );
+}
+
+/** Växel mellan kart- och listvy. Samma växel syns i båda lägena. */
+function ViewToggle({
+  view,
+  onChange,
+}: {
+  view: "karta" | "lista";
+  onChange: (next: "karta" | "lista") => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Visa som"
+      className="map-view-toggle flex h-11 shrink-0 items-center gap-1 rounded-full border border-border bg-card/90 p-1 shadow-sm"
+    >
+      {(
+        [
+          { id: "karta", label: "Karta", Icon: MapPin },
+          { id: "lista", label: "Lista", Icon: List },
+        ] as const
+      ).map(({ id, label, Icon }) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => onChange(id)}
+          aria-pressed={view === id}
+          className={cn(
+            "flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition-colors",
+            view === id
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:bg-secondary",
+          )}
+        >
+          <Icon className="h-4 w-4" />
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }
 

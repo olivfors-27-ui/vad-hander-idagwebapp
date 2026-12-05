@@ -12,13 +12,11 @@ import {
   formatShortDay,
   toISODate,
 } from "@/lib/hander-data";
-import type { DurationId, FlexPartId, PlanSlot } from "@/lib/hander-plans";
+import type { DurationId, PlanSlot } from "@/lib/hander-plans";
 import {
   DURATIONS,
-  FLEX_PARTS,
   createPlan,
   makeExactSlot,
-  makeFlexSlot,
   makeRangeSlot,
   optionFromEvent,
   optionFromPlace,
@@ -61,6 +59,14 @@ const TIME_PRESETS = [
   { start: "18:00", end: "22:00", label: "Kväll" },
   { start: "20:00", end: "00:00", label: "Sent" },
 ];
+
+/** Exakta klockslag i 30-minuterssteg mellan 10:00 och 23:30. */
+const EXACT_TIMES = Array.from({ length: 28 }, (_, i) => {
+  const minutes = 10 * 60 + i * 30;
+  const h = String(Math.floor(minutes / 60)).padStart(2, "0");
+  const m = String(minutes % 60).padStart(2, "0");
+  return `${h}:${m}`;
+});
 
 function nextDays(n: number) {
   const out: string[] = [];
@@ -110,7 +116,7 @@ function CreatePlanPage() {
 
   const days = useMemo(() => nextDays(14), []);
   const [pickedDays, setPickedDays] = useState<string[]>([sourceEvent?.date ?? TODAY]);
-  const [mode, setMode] = useState<"flex" | "range" | "exact">("flex");
+  const [mode, setMode] = useState<"range" | "exact">("range");
   const [from, setFrom] = useState("18:00");
   const [to, setTo] = useState("22:00");
   const [exact, setExact] = useState(sourceEvent?.start ?? "19:00");
@@ -143,7 +149,6 @@ function CreatePlanPage() {
     });
   };
 
-  const addFlex = (flex: FlexPartId) => addSlots((d) => makeFlexSlot(d, flex, duration));
   const addRange = () => addSlots((d) => makeRangeSlot(d, from, to, duration));
   const addExact = () => addSlots((d) => makeExactSlot(d, exact, duration));
 
@@ -248,10 +253,9 @@ function CreatePlanPage() {
           </div>
 
           {/* Typ av tid */}
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {(
               [
-                { id: "flex", label: "Flexibel" },
                 { id: "range", label: "Intervall" },
                 { id: "exact", label: "Exakt tid" },
               ] as const
@@ -270,26 +274,14 @@ function CreatePlanPage() {
             ))}
           </div>
 
-          {mode === "flex" ? (
-            <div className="flex flex-wrap gap-2">
-              {FLEX_PARTS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => addFlex(p.id)}
-                  className="rounded-full border border-border bg-card min-h-10 px-3.5 text-xs font-bold"
-                >
-                  {p.emoji} {p.label}
-                </button>
-              ))}
-            </div>
-          ) : mode === "range" ? (
+          {mode === "range" ? (
             <div className="space-y-3 rounded-2xl border border-border bg-card p-3">
               <div className="grid grid-cols-2 gap-3">
                 <label className="space-y-1">
                   <span className={label}>Tidigast</span>
                   <input
                     type="time"
+                    step={900}
                     className={field}
                     value={from}
                     onChange={(e) => setFrom(e.target.value)}
@@ -299,6 +291,7 @@ function CreatePlanPage() {
                   <span className={label}>Senast</span>
                   <input
                     type="time"
+                    step={900}
                     className={field}
                     value={to}
                     onChange={(e) => setTo(e.target.value)}
@@ -334,18 +327,23 @@ function CreatePlanPage() {
                 <span className={label}>Klockslag</span>
                 <input
                   type="time"
+                  step={900}
                   className={field}
                   value={exact}
                   onChange={(e) => setExact(e.target.value)}
                 />
               </label>
-              <div className="flex flex-wrap gap-2">
-                {["17:00", "18:00", "19:00", "20:00"].map((t) => (
+              <div className="flex flex-wrap gap-1.5">
+                {EXACT_TIMES.map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => setExact(t)}
-                    className="rounded-full border border-border min-h-9 px-3 text-xs font-bold"
+                    aria-pressed={exact === t}
+                    className={cn(
+                      "min-h-9 rounded-full border px-2.5 text-xs font-bold tabular-nums",
+                      exact === t ? "border-primary bg-accent/70" : "border-border bg-card",
+                    )}
                   >
                     {t}
                   </button>

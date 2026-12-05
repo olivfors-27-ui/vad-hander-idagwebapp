@@ -47,12 +47,26 @@ export const Route = createFileRoute("/sok")({
   component: SearchPage,
 });
 
+// Sökvyns minne: sökord, filter och sortering ligger kvar när man öppnar ett
+// event och går tillbaka, i stället för att nollställas.
+const searchMemory: { q: string; filters: Filters; sort: SortMode } = {
+  q: "",
+  filters: defaultFilters,
+  sort: "relevans",
+};
+
 function SearchPage() {
   const store = useHander();
   const { q: initialQuery } = Route.useSearch();
-  const [q, setQ] = useState(initialQuery ?? "");
-  const [filters, setFilters] = useState<Filters>(defaultFilters);
-  const [sort, setSort] = useState<SortMode>("relevans");
+  const [q, setQ] = useState(initialQuery || searchMemory.q);
+  const [filters, setFilters] = useState<Filters>(searchMemory.filters);
+  const [sort, setSort] = useState<SortMode>(searchMemory.sort);
+
+  useEffect(() => {
+    searchMemory.q = q;
+    searchMemory.filters = filters;
+    searchMemory.sort = sort;
+  }, [q, filters, sort]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [people, setPeople] = useState<Profile[]>([]);
   const [peopleError, setPeopleError] = useState(false);

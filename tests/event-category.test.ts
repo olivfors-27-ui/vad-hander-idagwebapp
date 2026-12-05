@@ -22,7 +22,8 @@ describe("ordgränser", () => {
     expect(categoryFromText("Ölprovning masterclass")).toBe("mat");
     expect(categoryFromText("Vinprovning i Gamla stan")).toBe("mat");
     expect(categoryFromText("5 km run i Hagaparken")).toBe("sport");
-    expect(categoryFromText("Julmarknad på Stortorget 2026")).toBe("shopping");
+    // Julmarknad har en egen kategori sedan den infördes, i stället för shopping.
+    expect(categoryFromText("Julmarknad på Stortorget 2026")).toBe("marknad");
     expect(categoryFromText("Skärgårdstur med kajak")).toBe("utomhus");
   });
 });

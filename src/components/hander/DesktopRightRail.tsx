@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { X } from "lucide-react";
+import { Bookmark, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EventCover, SponsoredBadge, priceLabel } from "@/components/hander/EventBits";
-import { formatDay, useHander } from "@/lib/hander-store";
+import { formatDay, hasEnded, useHander } from "@/lib/hander-store";
+import { eventTimeLabel } from "@/lib/event-time";
 import type { EventItem } from "@/lib/hander-data";
 
 const INFO = {
@@ -51,6 +52,12 @@ export function DesktopRightRail() {
     return () => window.removeEventListener("keydown", onKey);
   }, [info]);
 
+  // Sparade event hör hemma i högerspalten på hemvyn – inte som en egen
+  // flik i vänstermenyn. Kommande event först, precis som på /sparat.
+  const saved = store.events
+    .filter((event) => store.saved.includes(event.id) && !hasEnded(event))
+    .sort((a, b) => `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`));
+
   const suggested = store.publicEvents
     .filter((event) => event.status === "approved" && !event.sponsored && !event.promoted)
     .slice(0, 5);
@@ -74,6 +81,31 @@ export function DesktopRightRail() {
           <Link to="/loggain" className="text-xs font-bold text-primary">
             Logga in
           </Link>
+        )}
+      </section>
+
+      <section className="mt-5">
+        <div className="flex items-center justify-between">
+          <h2 className="flex items-center gap-1.5 text-sm font-extrabold">
+            <Bookmark className="h-4 w-4 text-primary" /> Sparat
+            {saved.length > 0 && (
+              <span className="font-bold text-muted-foreground">({saved.length})</span>
+            )}
+          </h2>
+          <Link to="/sparat" className="text-xs font-bold text-muted-foreground hover:text-primary">
+            Se alla
+          </Link>
+        </div>
+        {saved.length > 0 ? (
+          <div className="mt-2 space-y-1">
+            {saved.slice(0, 4).map((event) => (
+              <SavedRow key={event.id} event={event} />
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 rounded-2xl border border-dashed border-border p-4 text-xs text-muted-foreground">
+            Inga sparade event än. Tryck på Spara i flödet så hamnar de här.
+          </p>
         )}
       </section>
 
@@ -179,6 +211,25 @@ export function DesktopRightRail() {
         </div>
       )}
     </aside>
+  );
+}
+
+function SavedRow({ event }: { event: EventItem }) {
+  return (
+    <Link
+      to="/event/$id"
+      params={{ id: event.id }}
+      className="flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-secondary/60"
+    >
+      <EventCover event={event} className="h-11 w-11 shrink-0 rounded-xl" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-bold">{event.name}</p>
+        <p className="truncate text-[11px] text-muted-foreground">
+          {formatDay(event.date)} · {eventTimeLabel(event)} · {event.place}
+        </p>
+      </div>
+      <Bookmark className="h-4 w-4 shrink-0 fill-current text-primary" aria-hidden />
+    </Link>
   );
 }
 

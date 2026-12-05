@@ -1,6 +1,6 @@
 import { MAP_CENTER, type CategoryId, type EventItem } from "./hander-data";
 import { curatedCategoryFor, isApiEvent, isCuratedEvent, withFeedSource } from "./event-source";
-import { categoryForEvent, resolveCategory } from "./event-category";
+import { categoryForEvent, categoryFromSlugs, resolveCategory } from "./event-category";
 import { ALL_DAY_TIME } from "./event-time";
 
 const VISIT_STOCKHOLM_URL = "https://api.visitstockholm.com/api/public-v1/events/";
@@ -82,11 +82,9 @@ function priceFromText(value: string): number | undefined {
 const validDate = (value: string | null | undefined) => Boolean(value && /^\d{4}-\d{2}-\d{2}/.test(value));
 const dateOnly = (value: string) => value.slice(0, 10);
 
-const addHours = (time: string) => {
-  const [hours, minutes] = time.split(":").map(Number);
-  const total = ((hours || 0) * 60 + (minutes || 0) + 120) % (24 * 60);
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-};
+/** Dagens datum i svensk tid – källornas datum är svenska, inte UTC. */
+const stockholmToday = (): string =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm" }).format(new Date());
 
 /**
  * Plockar ut HH:MM ur källans tidsfält. Fälten kan vara "19:00", "19.00",
@@ -125,14 +123,25 @@ const distanceKm = (lat: number, lng: number) => {
 };
 
 const firstFutureSchedule = (event: VisitStockholmEvent) => {
-  const today = new Date().toISOString().slice(0, 10);
-  return (event.schedule?.dates ?? []).filter((slot) => validDate(slot.date) && (slot.date as string) >= today).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
+  const today = stockholmToday();
+  return (event.schedule?.dates ?? [])
+    .filter((slot) => validDate(slot.date) && dateOnly(slot.date as string) >= today)
+    .sort((a, b) => {
+      const byDate = dateOnly(a.date as string).localeCompare(dateOnly(b.date as string));
+      if (byDate !== 0) return byDate;
+      // Flera tider samma dag: ta den tidigaste, inte den som råkade ligga först.
+      return (normalizeTime(a.start_time) ?? "99:99").localeCompare(
+        normalizeTime(b.start_time) ?? "99:99",
+      );
+    })[0];
 };
 
-const toEvent = ({ id, title, description, address, venue, date, start, end, lat, lng, url, image, price, organizerId }: {
+const toEvent = ({ id, title, description, address, venue, date, start, end, lat, lng, url, image, price, organizerId, category: givenCategory }: {
   id: string; title: string; description: string; address: string; venue: string; date: string;
   start?: string | null | undefined; end?: string | null | undefined;
   lat: number; lng: number; url?: string | undefined; image?: string | undefined; price?: number | undefined; organizerId: string;
+  /** Färdig kategori från källan; annars klassas titel/beskrivning. */
+  category?: CategoryId | undefined;
 }): EventItem | null => {
   const distance = distanceKm(lat, lng);
   if (!date || distance > MAX_DISTANCE_KM) return null;
@@ -144,10 +153,12 @@ const toEvent = ({ id, title, description, address, venue, date, start, end, lat
   const name = title || "Event i Stockholm";
   // Titel först, beskrivning bara som reserv. Listan fyller i när API-texten
   // inte kommit längre än till "kultur".
-  const category = resolveCategory(
-    categoryForEvent({ name, place: venue, description }),
-    curatedCategoryFor({ name, sourceUrl: url }),
-  );
+  const category =
+    givenCategory ??
+    resolveCategory(
+      categoryForEvent({ name, place: venue, description }),
+      curatedCategoryFor({ name, sourceUrl: url }),
+    );
   return {
     id,
     name,
@@ -207,6 +218,12 @@ const mapVisitStockholmPage = (page: VisitStockholmResponse): EventItem[] =>
       price: parsePrice(event.price) ?? parsePrice(event.price_info) ?? parsePrice(event.cost) ?? priceFromText(stripHtml(textFor(event.description))),
       image: firstImage(event.image) || firstImage(event.images),
       organizerId: "visit-stockholm",
+      category: categoryFromSlugs(
+        (event.categories ?? []).flatMap((category) => [
+          category.slug,
+          ...(category.subcategories ?? []).flatMap((sub) => [sub.slug]),
+        ]),
+      ),
     });
     return normalized ? [normalized] : [];
   });
@@ -293,6 +310,9 @@ function normalizeVisitSwedenChild(child: VisitSwedenChild): EventItem | null {
   const lng = Number(graphValue(geo, "schema:longitude"));
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   const startDate = graphValue(event, "schema:startDate");
+  // Källan kan ange både start- och sluttid i schema.org-fälten. Skicka med
+  // båda så att tiden kommer från arrangören i stället för att gissas.
+  const endDate = graphValue(event, "schema:endDate");
   if (!validDate(startDate)) return null;
   const title = graphValue(event, "schema:name") || "Event i Sverige";
   const description = stripHtml(graphValue(event, "schema:description") || graphValue(event, "dcterms:abstract"));
@@ -309,7 +329,8 @@ function normalizeVisitSwedenChild(child: VisitSwedenChild): EventItem | null {
     address,
     venue: graphValue(addressNode, "schema:addressLocality") || address,
     date: startDate,
-    start: startDate.includes("T") ? startDate.slice(11, 16) : "",
+    start: startDate,
+    end: endDate || undefined,
     lat,
     lng,
     url: graphValue(event, "schema:url") || (typeof event["@id"] === "string" ? event["@id"] : undefined),
@@ -359,7 +380,9 @@ export async function fetchVisitStockholmEvents(signal?: AbortSignal, options?: 
  * gör noll nätverksanrop. Faller tillbaka på direkta anrop när funktionen
  * saknas (lokal vite-dev) eller svarar tomt.
  */
-const BROWSER_CACHE_KEY = "hander-events-cache-v1";
+// v5: källans egna sluttider och kategorier används nu, så äldre cachade event
+// måste hämtas om en gång.
+const BROWSER_CACHE_KEY = "hander-events-cache-v5";
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 
 function readBrowserDayCache(): EventItem[] | null {

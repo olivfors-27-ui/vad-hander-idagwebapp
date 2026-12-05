@@ -26,7 +26,7 @@ const UPSTREAM_TIMEOUT_MS = 25_000;
 // funktionen aldrig själv får slut på dem (Visit Stockholm upp till 45 sidor
 // + Visit Sweden 3 anrop < 50).
 const MAX_PAGES = 45;
-const CACHE_STAMP = "v1"; // bumpa vid ändringar i datamappningen
+const CACHE_STAMP = "v5"; // bumpa vid ändringar i datamappningen
 
 function json(data: unknown, status = 200, extraHeaders: Record<string, string> = {}) {
   return new Response(JSON.stringify(data), {

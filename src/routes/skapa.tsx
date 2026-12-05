@@ -509,7 +509,7 @@ function CreatePage() {
             Bild
           </span>
           {image ? (
-            <div className="relative overflow-hidden rounded-2xl">
+            <div className="hander-upload-preview relative overflow-hidden rounded-2xl">
               <img src={image} alt="Förhandsvisning" className="h-40 w-full object-cover" />
               <button
                 type="button"

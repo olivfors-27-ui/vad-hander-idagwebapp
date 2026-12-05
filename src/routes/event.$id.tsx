@@ -74,6 +74,21 @@ function EventPage() {
     void recordEventView(eventId);
   }, [eventId]);
 
+  // Delade länkar ska visa eventets namn och tid, inte en generisk titel.
+  useEffect(() => {
+    if (!event) return;
+    const title = `${event.name} – Tagalong`;
+    const description = `${formatDay(event.date)} ${eventTimeLabel(event)} · ${event.place} – ${event.name}`;
+    document.title = title;
+    const setMeta = (selector: string, value: string) => {
+      document.querySelector(selector)?.setAttribute("content", value);
+    };
+    setMeta('meta[name="description"]', description);
+    setMeta('meta[property="og:title"]', title);
+    setMeta('meta[property="og:description"]', description);
+    if (event.image) setMeta('meta[property="og:image"]', event.image);
+  }, [event]);
+
   // Esc stänger eventvyn, på samma sätt som krysset.
   useEffect(() => {
     const onKey = (keyboard: KeyboardEvent) => {
@@ -87,6 +102,24 @@ function EventPage() {
   }, [router]);
 
   if (!event) {
+    // Medan Visit Stockholm-data laddas är eventet inte "borta" – det finns bara
+    // inte i minnet än. Då visas en laddningsvy i stället för felmeddelandet, så
+    // att delade länkar till event fungerar även vid en direkt laddning.
+    if (store.apiLoading) {
+      return (
+        <AppShell title="Event" subtitle="Laddar event…">
+          <div className="space-y-4 p-4">
+            <div className="h-56 animate-pulse rounded-3xl bg-secondary" />
+            <div className="h-6 w-2/3 animate-pulse rounded-full bg-secondary" />
+            <div className="grid grid-cols-2 gap-2">
+              <div className="h-20 animate-pulse rounded-2xl bg-secondary" />
+              <div className="h-20 animate-pulse rounded-2xl bg-secondary" />
+            </div>
+            <div className="h-24 animate-pulse rounded-2xl bg-secondary" />
+          </div>
+        </AppShell>
+      );
+    }
     return (
       <AppShell title="Event">
         <div className="p-8 text-center text-sm text-muted-foreground">
@@ -141,22 +174,26 @@ function EventPage() {
 
   return (
     <AppShell title="Event" subtitle="Eventdetaljer">
-      <div className="event-page relative">
-        <EventCover event={event} className="h-56" big />
-        <button
-          type="button"
-          onClick={closeEvent}
-          className="absolute left-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-background/90 shadow-[var(--shadow-card)]"
-          aria-label="Stäng event"
-        >
-          <X className="h-5 w-5" />
-        </button>
-        {(event.sponsored || event.promoted) && (
-          <SponsoredBadge tone="onMedia" className="absolute right-4 top-4 max-w-[45%]" />
-        )}
-      </div>
+      <div className="event-detail">
+        <div className="event-detail-closebar sticky top-0 z-30 flex items-center justify-between px-4 pt-3">
+          <button
+            type="button"
+            onClick={closeEvent}
+            className="event-detail-close"
+            aria-label="Tillbaka"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          {(event.sponsored || event.promoted) && (
+            <SponsoredBadge tone="onMedia" className="max-w-[45%]" />
+          )}
+        </div>
 
-      <div className="event-page space-y-5 p-4 pb-44">
+        <div className="event-detail-hero event-page relative">
+          <EventCover event={event} className="-mt-14 h-56" big />
+        </div>
+
+        <div className="event-detail-body event-page space-y-5 p-4 pb-44">
         <div>
           {event.status !== "approved" && (
             <span
@@ -349,6 +386,7 @@ function EventPage() {
             </AlertDialogContent>
           </AlertDialog>
         )}
+        </div>
       </div>
 
       <div className="event-actions-dock fixed inset-x-0 bottom-16 z-30 mx-auto max-w-md space-y-2 border-t border-border bg-background/95 p-3 backdrop-blur-md">
@@ -412,6 +450,7 @@ function EventPage() {
           gradient: CATEGORY_GRADIENT[event.category],
           meta: `${formatDay(event.date)} ${eventTimeLabel(event)} · ${event.place}`,
           cta: "Tryck för att se eventet i Tagalong.",
+          image: event.image,
           url: absoluteUrl(`/event/${event.id}`),
           displayUrl: absoluteUrl(`/event/${event.id}`),
           shareText: `Kolla in ${event.name} – ${formatDay(event.date)} ${eventTimeLabel(event)} på ${event.place}!`,

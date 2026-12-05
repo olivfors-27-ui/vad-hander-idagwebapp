@@ -42,7 +42,9 @@ export async function geocode(query: string, signal?: AbortSignal): Promise<GeoH
     // addressdetails ger struktur (gata, nummer, ort) så att den visade adressen
     // får rätt kommun i stället för bara närmaste stadsdel – två gator med samma
     // namn i olika kommuner gick annars inte att skilja åt.
-    `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=sv&countrycodes=se&q=${encodeURIComponent(q)}`,
+    // viewbox (utan bounded) ger Stockholmsträffar högre rang utan att stänga
+    // ute adresser på andra håll: "Sveavägen 10" ska inte toppas av Västerås.
+    `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=sv&countrycodes=se&viewbox=17.2,59.8,18.7,58.8&q=${encodeURIComponent(q)}`,
     { headers: { Accept: "application/json" }, ...(signal ? { signal } : {}) },
   );
   if (!res.ok) return [];

@@ -172,18 +172,19 @@ export function EventCover({
 }) {
   const c = categoryById(event.category);
   const image = useOfficialEventImage(event);
-  const handleImageError = (imageEvent: SyntheticEvent<HTMLImageElement>) => {
-    imageEvent.currentTarget.style.display = "none";
-    imageEvent.currentTarget.parentElement?.classList.add("event-cover-image-failed");
-  };
-  if (image) {
+  // Om en bild-URL är trasig faller vi tillbaka på kategorigradienten i
+  // stället för att lämna en tom grå yta.
+  const [failed, setFailed] = useState(false);
+  // Arrangörens egen bild när den finns. Annars kategorigradienten med
+  // kategori-emoji – hellre tematiskt rätt än ett slumpmässigt stockfoto.
+  if (image && !failed) {
     return (
       <div className={cn("relative overflow-hidden bg-secondary", className)}>
         <img
           src={image}
           alt={event.name}
           loading="lazy"
-          onError={handleImageError}
+          onError={() => setFailed(true)}
           className="h-full w-full object-cover"
         />
       </div>

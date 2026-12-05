@@ -6,7 +6,10 @@ import { useHander } from "@/lib/hander-store";
 import { useDesktop } from "@/lib/use-desktop";
 import { cn } from "@/lib/utils";
 
-let savedMapScrollTop = 0;
+// Scrollminne per sida. När man öppnar ett event och går tillbaka hamnar man
+// där man var i stället för högst upp. (Vanlig object-map eftersom "Map" i den
+// här filen är lucide-ikonen för kartfliken.)
+const scrollMemory: Record<string, number> = {};
 
 const NAV_LEFT = [
   { to: "/", label: "Hem", icon: Home },
@@ -147,6 +150,7 @@ export function AppShell({
 }) {
   const desktop = useDesktop();
   const mainRef = useRef<HTMLElement | null>(null);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   // Ref-callbacken måste vara stabil. En inline-arrow får ny identitet vid VARJE
   // rendering, och då anropar React den igen (null följt av noden) – vilket
@@ -155,22 +159,24 @@ export function AppShell({
     mainRef.current = node;
   }, []);
 
-  // Scrollen nollställs bara när sidan faktiskt byts (AppShell monteras om),
-  // aldrig vid en vanlig omrendering. Kartan minns sin position.
   useEffect(() => {
     const node = mainRef.current;
     if (!node) return;
-    if (title === "Karta") {
-      node.scrollTop = savedMapScrollTop;
-      const remember = () => {
-        savedMapScrollTop = node.scrollTop;
-      };
-      node.addEventListener("scroll", remember, { passive: true });
-      return () => node.removeEventListener("scroll", remember);
-    }
-    node.scrollTop = 0;
-    return undefined;
-  }, [title]);
+    // Sätt tillbaka scrollen för sidan. requestAnimationFrame låter innehållet
+    // (t.ex. en lång eventlista) rendera klart först, annars kapas scrollen.
+    node.scrollTop = scrollMemory[pathname] ?? 0;
+    const frame = requestAnimationFrame(() => {
+      node.scrollTop = scrollMemory[pathname] ?? 0;
+    });
+    const remember = () => {
+      scrollMemory[pathname] = node.scrollTop;
+    };
+    node.addEventListener("scroll", remember, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      node.removeEventListener("scroll", remember);
+    };
+  }, [pathname]);
 
   // Desktop (≥1024px) får eget skal. Mobilmarkupen nedan är oförändrad.
   if (desktop) {

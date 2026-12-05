@@ -6,12 +6,18 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { CircleMarker, MapContainer, TileLayer, useMap } from "react-leaflet";
 import "leaflet.markercluster";
 import {
+  Baby,
   BookOpen,
+  Drama,
+  Film,
   GraduationCap,
+  MapPin,
+  Martini,
   Music2,
   Palette,
   PartyPopper,
   ShoppingBag,
+  ShoppingBasket,
   Utensils,
   Volleyball,
   Trees,
@@ -21,22 +27,34 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { isInSweden } from "@/lib/geocode";
+import { geocode, isInSweden, type GeoHit } from "@/lib/geocode";
 import { isTemporaryEvent } from "@/lib/event-source";
-import { CATEGORY_COLOR, PLACE_TYPES, geoOf, type EventItem, type Place } from "@/lib/hander-data";
+import {
+  CATEGORY_COLOR,
+  PLACE_TYPES,
+  geoOf,
+  type CategoryId,
+  type EventItem,
+  type Place,
+} from "@/lib/hander-data";
 import { isHappeningNow, useHander } from "@/lib/hander-store";
 import { DEFAULT_MAP_VIEW, readMapView, saveMapView } from "@/lib/map-view";
 import { cn } from "@/lib/utils";
 import type { GeoPoint } from "./MapCanvas";
 
 const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const CATEGORY_ICON = {
+const CATEGORY_ICON: Record<CategoryId, typeof Sparkles> = {
   musik: Music2,
   fest: PartyPopper,
+  uteliv: Martini,
   student: GraduationCap,
   sport: Volleyball,
   mat: Utensils,
   kultur: Palette,
+  film: Film,
+  teater: Drama,
+  marknad: ShoppingBasket,
+  familj: Baby,
   shopping: ShoppingBag,
   plugg: BookOpen,
   utomhus: Trees,
@@ -364,62 +382,98 @@ function MapViewMemory() {
  */
 function MapSearch({ map, top }: { map: L.Map; top: number }) {
   const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<GeoHit[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  // Ett förslag som precis valts ska inte starta en ny sökning på den ifyllda texten.
+  const skipNextFetch = useRef(false);
+  // Sant när användaren stängt listan (Escape/klick utanför) – då får ett sent svar
+  // inte öppna den igen.
+  const dismissed = useRef(false);
 
-  const search = async () => {
-    const term = query.trim();
-    if (term.length < 2 || searching) return;
-    setSearching(true);
-    try {
-      const params = new URLSearchParams({
-        format: "jsonv2",
-        limit: "1",
-        "accept-language": "sv",
-        // Kartan är en Sverigekarta: sökningen får aldrig hoppa utomlands.
-        countrycodes: "se",
-        q: term,
-      });
-      const response = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
-        headers: { Accept: "application/json" },
-      });
-      if (!response.ok) throw new Error(`Geocoding request failed: ${response.status}`);
-      const results = (await response.json()) as {
-        lat: string;
-        lon: string;
-        display_name: string;
-      }[];
-      const hit = results[0];
-      if (!hit) {
-        toast.info("Hittade ingen plats. Prova med en annan sökning.");
-        return;
-      }
-      const lat = Number(hit.lat);
-      const lng = Number(hit.lon);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng))
-        throw new Error("Invalid location result");
-      if (!isInSweden({ lat, lng })) {
-        toast.info("Platsen ligger utanför Sverige. Sök på en adress i Sverige.");
-        return;
-      }
-      map.flyTo([lat, lng], 16);
-      setQuery(hit.display_name.split(",")[0] ?? term);
-    } catch (error) {
-      console.error("Map address search failed", error);
-      toast.error("Platsökningen misslyckades. Kontrollera anslutningen och försök igen.");
-    } finally {
-      setSearching(false);
+  const term = query.trim();
+  const showList = open && term.length >= 3;
+
+  // Sök med kort fördröjning medan man skriver och visa träffarna som en lista.
+  useEffect(() => {
+    if (skipNextFetch.current) {
+      skipNextFetch.current = false;
+      return;
     }
+    if (term.length < 3) {
+      abortRef.current?.abort();
+      setHits([]);
+      setSearched(false);
+      setOpen(false);
+      setSearching(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      setSearching(true);
+      void (async () => {
+        try {
+          const result = await geocode(term, controller.signal);
+          if (controller.signal.aborted) return;
+          setHits(result.slice(0, 6));
+          setActive(0);
+          setSearched(true);
+          if (!dismissed.current) setOpen(true);
+        } catch {
+          /* avbruten eller nätverksfel – listan behåller sina tidigare träffar */
+        } finally {
+          if (abortRef.current === controller) setSearching(false);
+        }
+      })();
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [term]);
+
+  // Klick utanför stänger listan.
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (formRef.current?.contains(event.target as Node)) return;
+      dismissed.current = true;
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
+  const choose = (hit: GeoHit) => {
+    skipNextFetch.current = true;
+    dismissed.current = true;
+    setQuery(hit.short);
+    setHits([]);
+    setSearched(false);
+    setOpen(false);
+    map.flyTo([hit.lat, hit.lng], 16);
+    inputRef.current?.blur();
+  };
+
+  const submit = () => {
+    const hit = hits[Math.min(active, Math.max(hits.length - 1, 0))];
+    if (open && hit) choose(hit);
+    else inputRef.current?.focus();
   };
 
   return (
     <form
+      ref={formRef}
       className="leaflet-search"
       role="search"
       style={{ top }}
       onSubmit={(event) => {
         event.preventDefault();
-        void search();
+        submit();
       }}
     >
       <button
@@ -428,7 +482,7 @@ function MapSearch({ map, top }: { map: L.Map; top: number }) {
         // Ikonen är alltid klickbar: med för kort sökord flyttas fokus till
         // fältet i stället för att knappen ser inaktiv ut.
         onClick={(event) => {
-          if (query.trim().length < 2) {
+          if (term.length < 3) {
             event.preventDefault();
             inputRef.current?.focus();
           }
@@ -447,7 +501,35 @@ function MapSearch({ map, top }: { map: L.Map; top: number }) {
       <input
         ref={inputRef}
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        role="combobox"
+        aria-expanded={showList}
+        aria-controls="map-search-hits"
+        aria-autocomplete="list"
+        aria-activedescendant={showList && hits.length > 0 ? `map-search-hit-${active}` : undefined}
+        onChange={(event) => {
+          dismissed.current = false;
+          setQuery(event.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => {
+          if (hits.length > 0 && !dismissed.current) setOpen(true);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            dismissed.current = true;
+            setOpen(false);
+            inputRef.current?.blur();
+            return;
+          }
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            if (!showList || hits.length === 0) return;
+            event.preventDefault();
+            setActive((index) => {
+              const next = event.key === "ArrowDown" ? index + 1 : index - 1;
+              return (next + hits.length) % hits.length;
+            });
+          }
+        }}
         placeholder="Sök adress eller plats"
         aria-label="Sök adress eller plats"
         autoComplete="off"
@@ -458,10 +540,62 @@ function MapSearch({ map, top }: { map: L.Map; top: number }) {
           type="button"
           aria-label="Rensa sökning"
           className="leaflet-search-icon"
-          onClick={() => setQuery("")}
+          onClick={() => {
+            skipNextFetch.current = true;
+            dismissed.current = true;
+            setQuery("");
+            setHits([]);
+            setSearched(false);
+            setOpen(false);
+            inputRef.current?.focus();
+          }}
         >
           <X className="h-4 w-4" />
         </button>
+      )}
+
+      {showList && (
+        <div className="absolute inset-x-0 top-full z-[700] mt-1 overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-float)]">
+          <ul
+            id="map-search-hits"
+            role="listbox"
+            aria-label="Sökförslag"
+            className="max-h-[42vh] overflow-y-auto py-1"
+          >
+            {hits.length === 0 ? (
+              <li className="px-3 py-2.5 text-xs text-muted-foreground">
+                {searching || !searched ? "Söker…" : "Inga träffar – prova gatunamn och ort."}
+              </li>
+            ) : (
+              hits.map((hit, index) => (
+                <li key={`${hit.lat},${hit.lng},${hit.label}`}>
+                  <button
+                    type="button"
+                    id={`map-search-hit-${index}`}
+                    role="option"
+                    aria-selected={index === active}
+                    // pointerdown hindrar fältet från att tappa fokus innan klicket hinner fram.
+                    onPointerDown={(event) => event.preventDefault()}
+                    onPointerMove={() => setActive(index)}
+                    onClick={() => choose(hit)}
+                    className={cn(
+                      "flex w-full items-start gap-2 px-3 py-2 text-left",
+                      index === active ? "bg-secondary" : "bg-transparent",
+                    )}
+                  >
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">{hit.short}</span>
+                      <span className="block truncate text-[11px] text-muted-foreground">
+                        {hit.label}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))
+            )}
+          </ul>
+        </div>
       )}
     </form>
   );

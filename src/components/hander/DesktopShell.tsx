@@ -23,6 +23,25 @@ import { DesktopRightRail } from "@/components/hander/DesktopRightRail";
 
 type Panel = "search" | "notifications" | null;
 
+const PRIVACY_SECTIONS = [
+  {
+    title: "Det här sparar vi",
+    body: "Ditt konto (namn, användarnamn och e-post), event du skapar, svar på inbjudningar och vilka event du sparat. Privata event syns bara för dem som har inbjudningslänken.",
+  },
+  {
+    title: "Plats och avstånd",
+    body: "Din position används bara för att visa avstånd och sätta kartan rätt. Vi sparar ingen platshistorik och delar den inte med andra.",
+  },
+  {
+    title: "Vem ser vad",
+    body: "Publika event granskas av moderatorer innan de publiceras. Personsökning kräver inloggning. Din e-post visas aldrig för andra, och vi säljer aldrig dina uppgifter.",
+  },
+  {
+    title: "Dina rättigheter",
+    body: "Du kan ta bort dina event och ditt konto när du vill. Vill du ha en kopia av eller radering av dina uppgifter kontaktar du oss – vi svarar inom 30 dagar enligt GDPR.",
+  },
+] as const;
+
 const RECENT_KEY = "hander-recent-searches";
 
 function readRecent(): string[] {
@@ -72,12 +91,13 @@ export function DesktopShell({
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [panel, setPanel] = useState<Panel>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
 
   const closePanel = useCallback(() => setPanel(null), []);
 
   // Esc stänger panel och meny – samma regel som för modaler.
   useEffect(() => {
-    if (!panel && !moreOpen) return;
+    if (!panel && !moreOpen && !infoOpen) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setPanel(null);
@@ -86,7 +106,7 @@ export function DesktopShell({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [panel, moreOpen]);
+  }, [panel, moreOpen, infoOpen]);
 
   // Panelen hör till sidan den öppnades från; navigation stänger den.
   useEffect(() => {
@@ -276,6 +296,17 @@ export function DesktopShell({
                 >
                   <LogOut className="h-4 w-4" /> Logga ut
                 </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="hander-more-item"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setInfoOpen(true);
+                  }}
+                >
+                  <ShieldCheck className="h-4 w-4" /> Integritet
+                </button>
               </div>
             </>
           )}
@@ -307,6 +338,50 @@ export function DesktopShell({
       {panel === "search" && <SearchPanel onClose={closePanel} />}
       {panel === "notifications" && <NotificationsPanel onClose={closePanel} />}
       {isCreate && <div className="hander-modal-backdrop" aria-hidden />}
+
+      {infoOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Integritet"
+        >
+          <button
+            type="button"
+            aria-label="Stäng"
+            onClick={() => setInfoOpen(false)}
+            className="absolute inset-0 cursor-default bg-foreground/45"
+          />
+          <div className="relative max-h-[85svh] w-full max-w-lg overflow-y-auto rounded-3xl border border-border bg-popover p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-xl font-extrabold">Integritet</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Så behandlar Tagalong dina uppgifter.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Stäng"
+                onClick={() => setInfoOpen(false)}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-4 space-y-4">
+              {PRIVACY_SECTIONS.map((section) => (
+                <section key={section.title}>
+                  <h3 className="text-sm font-extrabold">{section.title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-foreground/85">
+                    {section.body}
+                  </p>
+                </section>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="hander-desktop-body">
         <main
