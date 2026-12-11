@@ -407,5 +407,4 @@ export async function fetchEventsWithCache(signal?: AbortSignal): Promise<EventI
 }
 
 export const VISIT_STOCKHOLM_API_URL = VISIT_STOCKHOLM_URL;
-
 export const VISIT_SWEDEN_API_URL = VISIT_SWEDEN_URL;
