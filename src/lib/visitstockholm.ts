@@ -5,7 +5,6 @@ import { ALL_DAY_TIME } from "./event-time";
 
 const VISIT_STOCKHOLM_URL = "https://api.visitstockholm.com/api/public-v1/events/";
 const VISIT_SWEDEN_URL = "https://data.visitsweden.com/store/search";
-/** Standardgräns: 50 sidor. Pages Function-kopian kör med lägre gräns (Cloudflare subrequest-tak på 50/anrop). */
 const MAX_PAGES = 50;
 export type FetchEventsOptions = { maxPages?: number };
 const MAX_DISTANCE_KM = 25;
@@ -49,7 +48,6 @@ type VisitSwedenResponse = { resource?: { children?: VisitSwedenChild[] } };
 const textFor = (value: unknown): string => {
   if (typeof value === "string") return value;
   if (value && typeof value === "object") {
-    // JSON-LD-objekt: locale-strängar eller {@id,@value}-noder.
     const record = value as Record<string, unknown>;
     const pick = (key: string) => (typeof record[key] === "string" ? (record[key] as string) : "");
     return pick("sv") || pick("en") || pick("@value") || pick("@id") || "";
@@ -58,7 +56,7 @@ const textFor = (value: unknown): string => {
 };
 
 const stripHtml = (value: string) =>
-  value.replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
+  value.replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\\s+/g, " ").trim();
 
 function parsePrice(value: unknown): number | undefined {
   if (typeof value === "number" && Number.isFinite(value) && value >= 0) return value;
@@ -67,34 +65,28 @@ function parsePrice(value: unknown): number | undefined {
     return parsePrice(record["price"]) ?? parsePrice(record["schema:price"]) ?? parsePrice(record["name"]) ?? parsePrice(record["description"]);
   }
   if (typeof value !== "string") return undefined;
-  const normalized = value.replace(/\s/g, "").replace(",", ".");
-  if (/gratis|free|kostar inget|kostnadsfritt/i.test(normalized)) return 0;
-  const match = normalized.match(/(\d+(?:\.\d+)?)/);
+  const normalized = value.replace(/\\s/g, "").replace(",", ".");
+  if (/gratis|free|kostar inget|kostnadsfritt|fri entr|fritt intr|ingen avgift|no charge|entréfri/i.test(normalized)) return 0;
+  const match = normalized.match(/(\\d+(?:\\.\\d+)?)/);
   return match ? Number(match[1]) : undefined;
 }
 
 function priceFromText(value: string): number | undefined {
-  if (/gratis|free|kostar inget|kostnadsfritt/i.test(value)) return 0;
-  const match = value.match(/(?:från|from|pris|entr[eé]|biljett)?\s*(\d{2,5})\s*(?:kr|sek)/i);
+  if (/gratis|free|kostar inget|kostnadsfritt|fri entr|fritt intr|ingen avgift|no charge|entréfri/i.test(value)) return 0;
+  const match = value.match(/(?:från|from|pris|entr[eé]|biljett)?\\s*(\\d{2,5})\\s*(?:kr|sek|:-)/i);
   return match ? Number(match[1]) : undefined;
 }
 
-const validDate = (value: string | null | undefined) => Boolean(value && /^\d{4}-\d{2}-\d{2}/.test(value));
+const validDate = (value: string | null | undefined) => Boolean(value && /^\\d{4}-\\d{2}-\\d{2}/.test(value));
 const dateOnly = (value: string) => value.slice(0, 10);
 
-/** Dagens datum i svensk tid – källornas datum är svenska, inte UTC. */
 const stockholmToday = (): string =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm" }).format(new Date());
 
-/**
- * Plockar ut HH:MM ur källans tidsfält. Fälten kan vara "19:00", "19.00",
- * "19:00:00" eller en hel ISO-tid ("2026-12-05T19:00:00+01:00"). Tidigare
- * antogs alltid "HH:MM", så ISO-tider tystnade och föll tillbaka på 12:00.
- */
 const normalizeTime = (value: string | null | undefined): string | null => {
   if (!value) return null;
   const timePart = value.includes("T") ? value.slice(value.indexOf("T") + 1) : value;
-  const match = /(\d{1,2})[:.](\d{2})/.exec(timePart);
+  const match = /(\\d{1,2})[:.](\\d{2})/.exec(timePart);
   if (!match) return null;
   const hours = Number(match[1]);
   const minutes = Number(match[2]);
@@ -102,11 +94,10 @@ const normalizeTime = (value: string | null | undefined): string | null => {
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 };
 
-// Tider som bara finns i löptext, t.ex. "kl. 20:00" eller "20.00–22.00".
 const timeFromText = (text: string): string | null => {
   const match =
-    /kl\.?\s*(\d{1,2})[:.](\d{2})/i.exec(text) ??
-    /\b(\d{1,2})[.:](\d{2})\s*(?:–|-|till)\s*\d{1,2}[.:]\d{2}/.exec(text);
+    /kl\\.?\\s*(\\d{1,2})[:.](\\d{2})/i.exec(text) ??
+    /\\b(\\d{1,2})[.:](\\d{2})\\s*(?:–|-|till)\\s*\\d{1,2}[.:]\\d{2}/.exec(text);
   if (!match) return null;
   const hours = Number(match[1]);
   const minutes = Number(match[2]);
@@ -129,7 +120,6 @@ const firstFutureSchedule = (event: VisitStockholmEvent) => {
     .sort((a, b) => {
       const byDate = dateOnly(a.date as string).localeCompare(dateOnly(b.date as string));
       if (byDate !== 0) return byDate;
-      // Flera tider samma dag: ta den tidigaste, inte den som råkade ligga först.
       return (normalizeTime(a.start_time) ?? "99:99").localeCompare(
         normalizeTime(b.start_time) ?? "99:99",
       );
@@ -140,19 +130,13 @@ const toEvent = ({ id, title, description, address, venue, date, start, end, lat
   id: string; title: string; description: string; address: string; venue: string; date: string;
   start?: string | null | undefined; end?: string | null | undefined;
   lat: number; lng: number; url?: string | undefined; image?: string | undefined; price?: number | undefined; organizerId: string;
-  /** Färdig kategori från källan; annars klassas titel/beskrivning. */
   category?: CategoryId | undefined;
 }): EventItem | null => {
   const distance = distanceKm(lat, lng);
   if (!date || distance > MAX_DISTANCE_KM) return null;
-  // Saknar källan en egen tid kan den stå i texten ("kl. 20:00" eller
-  // "20.00–22.00"). Annars är eventet oftast heldag – vi hittar aldrig på en
-  // tid (tidigare blev allt "12:00").
   const parsedStart = normalizeTime(start) ?? timeFromText(`${title} ${description}`);
   const startTime = parsedStart ?? ALL_DAY_TIME;
   const name = title || "Event i Stockholm";
-  // Titel först, beskrivning bara som reserv. Listan fyller i när API-texten
-  // inte kommit längre än till "kultur".
   const category =
     givenCategory ??
     resolveCategory(
@@ -162,22 +146,17 @@ const toEvent = ({ id, title, description, address, venue, date, start, end, lat
   return {
     id,
     name,
-    // Källan stämplas här, en gång, i stället för i varje kortrendering.
     feedSource: isCuratedEvent({ name, place: venue, sourceUrl: url }) ? "curated" : "api",
     category,
     date: dateOnly(date),
     start: startTime,
-    // Sluttid används bara när källan anger den. Ett påhittat "start + 2 h"
-    // såg ut som en riktig uppgift från arrangören, så det gör vi inte.
     end: parsedStart ? (normalizeTime(end) ?? "") : "",
     place: venue || "Stockholm",
     address: address || "Stockholm",
     price: price ?? 0,
     priceKnown: price !== undefined,
-    // Hela beskrivningen sparas. Kapning sker först vid visning och då vid en
-    // meningsgräns (se truncateDescription).
     description,
-    ...(typeof image === "string" && /^https?:\/\//i.test(image) ? { image } : {}),
+    ...(typeof image === "string" && /^https?:\\/\\//i.test(image) ? { image } : {}),
     organizerId,
     interested: [],
     visibility: "public",
@@ -228,7 +207,6 @@ const mapVisitStockholmPage = (page: VisitStockholmResponse): EventItem[] =>
     return normalized ? [normalized] : [];
   });
 
-/** Hämtar sidorna from..to (inklusive), sex åt gången. */
 async function fetchVisitStockholmPages(
   from: number,
   to: number,
@@ -253,10 +231,6 @@ async function fetchVisitStockholmSource(signal?: AbortSignal, maxPages = MAX_PA
   return events;
 }
 
-/**
- * Fyller på resten när servern bara hunnit hämta en del av sidorna (Freebuff
- * Sites tillåter 20 subrequests per anrop). Läser total_pages ur första svaret.
- */
 export async function fetchVisitStockholmEventsFromPage(
   startPage: number,
   signal?: AbortSignal,
@@ -270,7 +244,6 @@ export async function fetchVisitStockholmEventsFromPage(
 
 const graphValue = (node: JsonLdNode | undefined, key: string) => textFor(node?.[key]);
 
-/** JSON-LD-referens: hämta strängvärdet på {@id} om noden är ett objekt. */
 const refId = (value: unknown): string | undefined => {
   if (value && typeof value === "object") {
     const id = (value as { "@id"?: unknown })["@id"];
@@ -280,7 +253,7 @@ const refId = (value: unknown): string | undefined => {
 };
 
 function firstImage(value: unknown): string | undefined {
-  if (typeof value === "string") return /^https?:\/\//i.test(value) ? value : undefined;
+  if (typeof value === "string") return /^https?:\\/\\//i.test(value) ? value : undefined;
   if (Array.isArray(value)) {
     for (const item of value) {
       const image = firstImage(item);
@@ -310,8 +283,6 @@ function normalizeVisitSwedenChild(child: VisitSwedenChild): EventItem | null {
   const lng = Number(graphValue(geo, "schema:longitude"));
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   const startDate = graphValue(event, "schema:startDate");
-  // Källan kan ange både start- och sluttid i schema.org-fälten. Skicka med
-  // båda så att tiden kommer från arrangören i stället för att gissas.
   const endDate = graphValue(event, "schema:endDate");
   if (!validDate(startDate)) return null;
   const title = graphValue(event, "schema:name") || "Event i Sverige";
@@ -340,7 +311,6 @@ function normalizeVisitSwedenChild(child: VisitSwedenChild): EventItem | null {
   });
 }
 
-/** Visit Sweden's national schema.org feed is public and adds image-rich tourism events. */
 async function fetchVisitSwedenEvents(signal?: AbortSignal): Promise<EventItem[]> {
   const events: EventItem[] = [];
   for (const offset of [0, 100, 200]) {
@@ -373,15 +343,6 @@ export async function fetchVisitStockholmEvents(signal?: AbortSignal, options?: 
   return dedupeEvents(all);
 }
 
-/**
- * Hämtar events via den delade dags-cachen (/api/events, Pages Function) när den
- * finns – ett enda anrop istället för ~50 per besökare. Sparar dessutom resultatet
- * i webbläsaren under resten av dagen (localStorage), så återbesök samma dag
- * gör noll nätverksanrop. Faller tillbaka på direkta anrop när funktionen
- * saknas (lokal vite-dev) eller svarar tomt.
- */
-// v5: källans egna sluttider och kategorier används nu, så äldre cachade event
-// måste hämtas om en gång.
 const BROWSER_CACHE_KEY = "hander-events-cache-v5";
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 
@@ -405,11 +366,6 @@ function writeBrowserDayCache(events: EventItem[]): void {
   }
 }
 
-/**
- * Stämplar källan och räknar om kategorin med samma regler som vid hämtning.
- * Det gäller även poster som redan ligger i dags-cachen, så rättningarna slår
- * igenom direkt i stället för först nästa gång cachen fylls på.
- */
 const withSources = (events: EventItem[]): EventItem[] =>
   events.map((event) => {
     const stamped = withFeedSource(event);
@@ -422,7 +378,6 @@ const withSources = (events: EventItem[]): EventItem[] =>
   });
 
 export async function fetchEventsWithCache(signal?: AbortSignal): Promise<EventItem[]> {
-  // Äldre cache-poster saknar stämpel; de får den när de läses in.
   const fromBrowser = readBrowserDayCache();
   if (fromBrowser) return withSources(fromBrowser);
   try {
@@ -436,8 +391,6 @@ export async function fetchEventsWithCache(signal?: AbortSignal): Promise<EventI
       if (Array.isArray(payload.events) && payload.events.length > 0) {
         let events = payload.events;
         if (payload.partial) {
-          // Servern hann bara hämta en del av sidorna (Sites subrequest-tak).
-          // Fyll på resten direkt från API:t i stället för att visa en ofullständig lista.
           const rest = await fetchVisitStockholmEventsFromPage((payload.pagesFetched ?? 0) + 1, signal);
           events = dedupeEvents([...events, ...rest]);
         }
