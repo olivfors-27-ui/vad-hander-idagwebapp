@@ -21,6 +21,7 @@ import {
   AvatarStack,
   CategoryChip,
   EventCover,
+  EventPrice,
   priceLabel,
   SponsoredBadge,
   StockholmApiBadge,
@@ -51,7 +52,6 @@ export const Route = createFileRoute("/event/$id")({
 function EventPage() {
   const { id } = useParams({ from: "/event/$id" });
   const store = useHander();
-  // UI-guard: "Planera med kompisar" kräver inloggning.
   const { go: goCreate } = useGoCreate();
   const router = useRouter();
   const [shareOpen, setShareOpen] = useState(false);
@@ -61,20 +61,14 @@ function EventPage() {
     if (router.history.canGoBack()) router.history.back();
     else void router.navigate({ to: "/" });
   };
-  // Arrangörens riktiga profil. Eventet sparar organizerName, men äldre event
-  // och inbjudningar kan sakna det – då hämtas namnet från profiles (publikt
-  // läsbar enligt RLS) i stället för att falla tillbaka på "Okänd användare".
   const organizerProfile = useProfile(event?.organizerId);
 
-  // En person räknas en gång per event – databasen dedupliserar på besökare,
-  // så en omrendering eller en ny sidladdning ändrar aldrig siffran.
   const eventId = event?.id;
   useEffect(() => {
     if (!eventId) return;
     void recordEventView(eventId);
   }, [eventId]);
 
-  // Delade länkar ska visa eventets namn och tid, inte en generisk titel.
   useEffect(() => {
     if (!event) return;
     const title = `${event.name} – Tagalong`;
@@ -89,7 +83,6 @@ function EventPage() {
     if (event.image) setMeta('meta[property="og:image"]', event.image);
   }, [event]);
 
-  // Esc stänger eventvyn, på samma sätt som krysset.
   useEffect(() => {
     const onKey = (keyboard: KeyboardEvent) => {
       if (keyboard.key === "Escape") {
@@ -102,9 +95,6 @@ function EventPage() {
   }, [router]);
 
   if (!event) {
-    // Medan Visit Stockholm-data laddas är eventet inte "borta" – det finns bara
-    // inte i minnet än. Då visas en laddningsvy i stället för felmeddelandet, så
-    // att delade länkar till event fungerar även vid en direkt laddning.
     if (store.apiLoading) {
       return (
         <AppShell title="Event" subtitle="Laddar event…">
@@ -145,8 +135,6 @@ function EventPage() {
           verified: true as const,
         }
       : userById(event.organizerId, organizerName);
-  // Profilens användarnamn om det finns – annars blir länken "@okand" och leder
-  // till en tom profilsida. Då visas arrangören utan länk i stället.
   const organizerUsername =
     event.organizerId === "visit-stockholm"
       ? "@visitstockholm"
@@ -173,16 +161,17 @@ function EventPage() {
   };
 
   return (
-    <AppShell title="Event" subtitle="Eventdetaljer">
+    <AppShell title="Event" subtitle="Eventdetaljer" hideNav>
       <div className="event-detail">
         <div className="event-detail-closebar sticky top-0 z-30 flex items-center justify-between px-4 pt-3">
           <button
             type="button"
             onClick={closeEvent}
-            className="event-detail-close"
-            aria-label="Tillbaka"
+            className="event-detail-close !w-auto gap-1.5 !px-3.5"
+            aria-label="Stäng eventet"
           >
             <X className="h-5 w-5" />
+            <span className="text-xs font-bold">Stäng</span>
           </button>
           {(event.sponsored || event.promoted) && (
             <SponsoredBadge tone="onMedia" className="max-w-[45%]" />
@@ -190,10 +179,10 @@ function EventPage() {
         </div>
 
         <div className="event-detail-hero event-page relative">
-          <EventCover event={event} className="-mt-14 h-56" big />
+          <EventCover event={event} className="-mt-14 h-36" big />
         </div>
 
-        <div className="event-detail-body event-page space-y-5 p-4 pb-44">
+        <div className="event-detail-body event-page space-y-5 p-4 pb-40">
         <div>
           {event.status !== "approved" && (
             <span
@@ -233,15 +222,20 @@ function EventPage() {
           </div>
           <div className="rounded-2xl bg-secondary/70 p-3">
             <p className="text-[11px] font-bold uppercase text-muted-foreground">Pris</p>
-            {event.priceKnown ? (
-              <p className="text-sm font-bold text-primary">{priceLabel(event.price, event.priceKnown)}</p>
-            ) : event.sourceUrl ? (
-              <a href={event.sourceUrl} target="_blank" rel="noreferrer" className="text-sm font-bold text-primary underline underline-offset-2">
-                Se pris hos arrangören
-              </a>
-            ) : (
-              <p className="text-sm font-bold text-primary">Pris hos arrangören</p>
-            )}
+            <p className="text-sm font-bold text-primary">
+              {event.sourceUrl ? (
+                <a
+                  href={event.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline underline-offset-2"
+                >
+                  <EventPrice event={event} fallback="Ej angivet" />
+                </a>
+              ) : (
+                <EventPrice event={event} fallback="—" />
+              )}
+            </p>
             <p className="flex items-center gap-1 text-xs text-muted-foreground">
               <Ticket className="h-3 w-3" /> Priset kan variera
             </p>
@@ -280,9 +274,6 @@ function EventPage() {
           kompisar” här nedanför – du får en länk att skicka i gruppchatten där alla svarar utan
           appen.
         </p>
-
-
-
 
         {organizerUsername ? (
           <Link
@@ -389,56 +380,54 @@ function EventPage() {
         </div>
       </div>
 
-      <div className="event-actions-dock fixed inset-x-0 bottom-16 z-30 mx-auto max-w-md space-y-2 border-t border-border bg-background/95 p-3 backdrop-blur-md">
+      <div className="event-actions-dock fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-md items-center gap-2 border-t border-border bg-background/95 p-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-md">
         <button
           type="button"
           onClick={() => {
             store.track(event.id, "plans");
             goCreate();
           }}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3.5 text-sm font-bold text-primary-foreground shadow-[var(--shadow-pin)]"
+          className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground shadow-[var(--shadow-pin)]"
         >
-          <Users className="h-4 w-4" /> Planera med kompisar
+          <Users className="h-4 w-4 shrink-0" />
+          <span className="truncate">Planera med kompisar</span>
         </button>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => store.toggleInterested(event.id)}
-            className={cn(
-              "flex flex-1 items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-bold",
-              isInterested
-                ? "bg-accent text-accent-foreground"
-                : "bg-secondary text-secondary-foreground",
-            )}
-          >
-            <Heart className={cn("h-4 w-4", isInterested && "fill-current")} />
-            {isInterested ? "Intresserad" : "Intresserad?"}
-          </button>
-          <button
-            type="button"
-            aria-label="Spara"
-            onClick={() => store.toggleSaved(event.id)}
-            className={cn(
-              "rounded-2xl px-4 py-2.5",
-              isSaved ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground",
-            )}
-          >
-            <Bookmark className={cn("h-4 w-4", isSaved && "fill-current")} />
-          </button>
-          <button
-            type="button"
-            aria-label="Dela"
-            onClick={() => {
-              store.track(event.id, "shares");
-              setShareOpen(true);
-            }}
-            className="rounded-2xl bg-secondary px-4 py-2.5 text-secondary-foreground"
-          >
-            <Share2 className="h-4 w-4" />
-          </button>
-        </div>
+        <button
+          type="button"
+          aria-label={isInterested ? "Intresserad" : "Intresserad?"}
+          aria-pressed={isInterested}
+          onClick={() => store.toggleInterested(event.id)}
+          className={cn(
+            "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl",
+            isInterested ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground",
+          )}
+        >
+          <Heart className={cn("h-5 w-5", isInterested && "fill-current")} />
+        </button>
+        <button
+          type="button"
+          aria-label="Spara"
+          aria-pressed={isSaved}
+          onClick={() => store.toggleSaved(event.id)}
+          className={cn(
+            "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl",
+            isSaved ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground",
+          )}
+        >
+          <Bookmark className={cn("h-5 w-5", isSaved && "fill-current")} />
+        </button>
+        <button
+          type="button"
+          aria-label="Dela"
+          onClick={() => {
+            store.track(event.id, "shares");
+            setShareOpen(true);
+          }}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground"
+        >
+          <Share2 className="h-5 w-5" />
+        </button>
       </div>
-
 
       <ShareSheet
         open={shareOpen}
