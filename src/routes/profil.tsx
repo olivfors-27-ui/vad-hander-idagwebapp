@@ -7,7 +7,8 @@ import { Avatar, EventRow } from "@/components/hander/EventBits";
 import { ME, userById, type User } from "@/lib/hander-data";
 import { hasEnded, useHander } from "@/lib/hander-store";
 import { fetchProfilesByIds, type Profile } from "@/lib/profiles";
-import { signOut } from "@/lib/auth";
+import { signOut, updateAvatarEmoji } from "@/lib/auth";
+import { toast } from "sonner";
 import { useDesktop } from "@/lib/use-desktop";
 import { cn } from "@/lib/utils";
 
@@ -23,12 +24,51 @@ export const Route = createFileRoute("/profil")({
   component: ProfilePage,
 });
 
+// Vanliga profilbilder. Fältet tar emot vilken emoji som helst.
+const AVATAR_PRESETS = [
+  "🙂",
+  "😎",
+  "🥳",
+  "🦊",
+  "🐱",
+  "🐶",
+  "🐼",
+  "🦄",
+  "🐸",
+  "🌟",
+  "🔥",
+  "🎧",
+  "⚽️",
+  "🌈",
+  "🍕",
+  "🚀",
+];
+
 function ProfilePage() {
   const store = useHander();
   const desktop = useDesktop();
   const me = userById(ME);
   const [tab, setTab] = useState<"kommande" | "mina">("kommande");
   const [followingPeople, setFollowingPeople] = useState<Profile[]>([]);
+  const [avatarOpen, setAvatarOpen] = useState(false);
+  const [avatarDraft, setAvatarDraft] = useState("");
+  const [avatarSaving, setAvatarSaving] = useState(false);
+
+  const saveAvatar = async () => {
+    if (!avatarDraft.trim()) {
+      toast.error("Välj en emoji först.");
+      return;
+    }
+    setAvatarSaving(true);
+    const result = await updateAvatarEmoji(avatarDraft);
+    setAvatarSaving(false);
+    if (result.ok) {
+      toast.success("Profilbilden är sparad");
+      setAvatarOpen(false);
+    } else {
+      toast.error(result.error);
+    }
+  };
 
   // Riktiga profiler för den man följer (inga demokonton).
   useEffect(() => {
@@ -81,8 +121,21 @@ function ProfilePage() {
       <div className="space-y-5 p-4">
         {store.account ? (
           <div className="flex items-center gap-4">
-            <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-accent text-4xl">
-              {store.account.avatarEmoji}
+            <div className="flex shrink-0 flex-col items-center gap-1">
+              <div className="flex size-16 items-center justify-center rounded-2xl bg-accent text-4xl">
+                {store.account.avatarEmoji}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setAvatarDraft(store.account?.avatarEmoji ?? "🙂");
+                  setAvatarOpen((open) => !open);
+                }}
+                aria-expanded={avatarOpen}
+                className="text-[11px] font-bold text-primary underline-offset-2 hover:underline"
+              >
+                Byt bild
+              </button>
             </div>
             <div className="flex-1">
               <h2 className="flex items-center gap-1 font-display text-lg font-bold">
@@ -124,6 +177,47 @@ function ProfilePage() {
             </Link>
           </div>
         )}
+        {store.account && avatarOpen && (
+          <div className="rounded-2xl border border-border bg-card p-3">
+            <p className="text-xs font-bold">Välj en emoji som profilbild</p>
+            <div className="mt-2 grid grid-cols-8 gap-1">
+              {AVATAR_PRESETS.map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  onClick={() => setAvatarDraft(emoji)}
+                  aria-pressed={avatarDraft === emoji}
+                  aria-label={`Välj ${emoji}`}
+                  className={cn(
+                    "flex h-9 items-center justify-center rounded-xl text-xl",
+                    avatarDraft === emoji ? "bg-primary/15 ring-2 ring-primary" : "bg-secondary/60",
+                  )}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+            <div className="mt-2 flex gap-2">
+              <input
+                value={avatarDraft}
+                onChange={(event) => setAvatarDraft(event.target.value)}
+                placeholder="Eller skriv vilken emoji som helst"
+                aria-label="Egen emoji"
+                maxLength={8}
+                className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2 text-center text-lg"
+              />
+              <button
+                type="button"
+                onClick={() => void saveAvatar()}
+                disabled={avatarSaving}
+                className="shrink-0 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground disabled:opacity-60"
+              >
+                {avatarSaving ? "Sparar…" : "Spara"}
+              </button>
+            </div>
+          </div>
+        )}
+
         {!store.account && <p className="text-sm text-muted-foreground">{me.bio}</p>}
 
         <div className="grid grid-cols-2 gap-2">
