@@ -33,9 +33,6 @@ try {
   configBroken = true;
 }
 
-// Platshållarvärden (t.ex. https://placeholder.supabase.co) räknas inte som en
-// riktig Supabase-installation: då skulle inloggningen bara mötas av
-// nätverksfel. I det läget används demoläget i stället.
 const supabaseUrlForCheck =
   (typeof import.meta !== "undefined" && import.meta.env?.["VITE_SUPABASE_URL"]) ||
   (typeof process !== "undefined" ? process.env?.["SUPABASE_URL"] : undefined) ||
@@ -44,21 +41,10 @@ const PLACEHOLDER_PATTERN = /(placeholder|example\.com|your[-_]?project|changeme
 const realSupabaseConfigured =
   !configBroken && Boolean(supabaseUrlForCheck) && !PLACEHOLDER_PATTERN.test(supabaseUrlForCheck);
 
-/** true när Supabase-env finns – då sköts konton av Supabase Auth. */
 export const isAuthConfigured = () => realSupabaseConfigured;
-
-/** true när appen körs utan riktig Supabase och i stället använder ett lokalt demokonto. */
 export const isLocalDemoAccount = () => !realSupabaseConfigured;
 
-// ─── Lokalt demokonto (används ENDAST när Supabase-env saknas) ───────────────
-// Prototypfallback: utan Supabase-nycklar ska det ändå gå att logga in på den
-// här enheten. Kontot ligger i localStorage och lösenordet skyddas bara av en
-// enkel icke-kryptografisk hash. Det här är INTE säker autentisering – det är
-// ett demoläge för preview/prototyp och används aldrig när Supabase är
-// konfigurerat (då går allt via supabase.auth som vanligt).
 const LOCAL_ACCOUNT_KEY = "hander.local-account.v1";
-// Sessionen hålls separat från kontot: utloggning ska inte radera uppgifterna,
-// annars skulle lösenordet aldrig kunna kontrolleras vid nästa inloggning.
 const LOCAL_SESSION_KEY = "hander.local-session.v1";
 const LOCAL_AUTH_EVENT = "hander:local-auth";
 
@@ -133,14 +119,12 @@ const endLocalSession = (): void => {
   window.dispatchEvent(new Event(LOCAL_AUTH_EVENT));
 };
 
-/** Kontot som är inloggat just nu (kräver både konto och matchande session). */
 const readSignedInAccount = (): LocalAccount | null => {
   const account = readLocalAccount();
   if (!account) return null;
   return readLocalSessionId() === account.id ? account : null;
 };
 
-/** Minimal sessionsliknande struktur så att inloggningsflödet fungerar lokalt. */
 const localSession = (local: LocalAccount): Session =>
   ({
     access_token: "local-demo",
@@ -177,7 +161,6 @@ function signUpLocal(name: string, username: string, email: string, password: st
   const cleanEmail = email.trim().toLowerCase();
   const existing = readLocalAccount();
   const account = newLocalAccount(cleanEmail, name, username, password);
-  // Ett lokalt konto per enhet: registrerar man en ny mejl ersätts det gamla.
   const saved = {
     ...account,
     id: existing && existing.email === cleanEmail ? existing.id : account.id,
@@ -191,8 +174,6 @@ function signInLocal(email: string, password: string): AuthResult {
   const cleanEmail = email.trim().toLowerCase();
   const existing = readLocalAccount();
   if (!existing) {
-    // Första inloggningen på enheten skapar demolägret direkt, så att vem som
-    // helst kan prova appen i preview utan att registrera sig först.
     const created = newLocalAccount(cleanEmail, undefined, undefined, password);
     writeLocalAccount(created);
     startLocalSession(created.id);
@@ -219,7 +200,6 @@ const accountFrom = (user: User, profile?: ProfileFields): Account => {
   };
 };
 
-/** Laddar profilraden (namn, användarnamn, emoji och moderatorroll). */
 export async function loadProfile(userId: string): Promise<ProfileFields> {
   try {
     const { data } = await supabase
@@ -245,7 +225,8 @@ export async function loadProfile(userId: string): Promise<ProfileFields> {
   }
 }
 
-/** Prenumerera på inloggningsläget. Returnerar cleanup-funktion. */
+const accountRefreshers = new Set<() => void>();
+
 export function watchAccount(onChange: (account: Account | null) => void): () => void {
   if (!realSupabaseConfigured) {
     const emit = () => {
@@ -269,8 +250,6 @@ export function watchAccount(onChange: (account: Account | null) => void): () =>
       return;
     }
     let profile = await loadProfile(user.id);
-    // Säkerhetsnät: konton som skapades innan profil-triggern fanns får en
-    // publik profilrad här, så att de går att hitta och följa.
     if (!profile.username) {
       const created = await ensureProfile({
         id: user.id,
@@ -290,10 +269,14 @@ export function watchAccount(onChange: (account: Account | null) => void): () =>
     onChange(accountFrom(user, profile));
   };
 
-  void supabase.auth
-    .getSession()
-    .then(({ data }) => apply(data.session?.user ?? null))
-    .catch(() => onChange(null));
+  const refresh = () => {
+    void supabase.auth
+      .getSession()
+      .then(({ data }) => apply(data.session?.user ?? null))
+      .catch(() => onChange(null));
+  };
+  accountRefreshers.add(refresh);
+  refresh();
 
   const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
     void apply(session?.user ?? null);
@@ -301,6 +284,7 @@ export function watchAccount(onChange: (account: Account | null) => void): () =>
 
   return () => {
     active = false;
+    accountRefreshers.delete(refresh);
     void sub.subscription.unsubscribe();
   };
 }
@@ -320,11 +304,6 @@ export async function currentSession(): Promise<Session | null> {
 
 export type AuthResult = { ok: true } | { ok: false; error: string };
 
-/**
- * Registrera konto. `emailRedirectTo` använder appens publika bas-URL
- * (VITE_APP_URL) – aldrig localhost – och landar på /auth/callback som i sin
- * tur visar tack-sidan.
- */
 export async function signUp(
   name: string,
   username: string,
@@ -371,7 +350,36 @@ export async function signOut(): Promise<void> {
   }
 }
 
-/** Översätt Supabases engelska fel till korta svenska meningar. */
+/**
+ * Byt profilbild till valfri emoji. Sparas på profilraden så att alla ser den.
+ * Fungerar även i demoläget (lokalt konto i webbläsaren).
+ */
+export async function updateAvatarEmoji(emoji: string): Promise<AuthResult> {
+  const clean = emoji.trim();
+  if (!clean) return { ok: false, error: "Välj en emoji först." };
+  if ([...clean].length > 8) return { ok: false, error: "Välj en kortare emoji." };
+  if (!realSupabaseConfigured) {
+    const local = readSignedInAccount();
+    if (!local) return { ok: false, error: "Du är inte inloggad." };
+    writeLocalAccount({ ...local, avatarEmoji: clean });
+    return { ok: true };
+  }
+  try {
+    const { data } = await supabase.auth.getSession();
+    const user = data.session?.user;
+    if (!user) return { ok: false, error: "Du är inte inloggad." };
+    const { error } = await supabase
+      .from("profiles")
+      .update({ avatar_emoji: clean })
+      .eq("id", user.id);
+    if (error) return { ok: false, error: "Kunde inte spara profilbilden." };
+    accountRefreshers.forEach((refresh) => refresh());
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Kunde inte spara profilbilden." };
+  }
+}
+
 function swedishAuthError(message: string): string {
   const m = message.toLowerCase();
   if (m.includes("already registered") || m.includes("already exists")) return "Det finns redan ett konto med den mejlen.";
@@ -383,14 +391,12 @@ function swedishAuthError(message: string): string {
   return message;
 }
 
-/** React-hook: aktuell inloggning (null = utloggad). */
 export function useAccount(): Account | null {
   const [account, setAccount] = useState<Account | null>(null);
   useEffect(() => watchAccount(setAccount), []);
   return account;
 }
 
-/** Profil för ett konto (namn, användarnamn, emoji) – null medan den hämtas. */
 export function useProfile(userId: string | undefined): ProfileFields | null {
   const [profile, setProfile] = useState<ProfileFields | null>(null);
   useEffect(() => {
@@ -409,12 +415,6 @@ export function useProfile(userId: string | undefined): ProfileFields | null {
   return profile;
 }
 
-/**
- * Hämta visningsnamnet för ett användar-id via profil-tabellen (läsbar publikt
- * enligt RLS-politiken "Profiles are public"). Används för att säkerställa att
- * arrangör/inbjudare aldrig visas som "Okänd" för riktiga konton – även för
- * event som skapades innan organizerName sparades på eventet.
- */
 export function useProfileName(userId: string | undefined, hint?: string | undefined): string | undefined {
   const [name, setName] = useState<string | undefined>(hint);
   useEffect(() => {
