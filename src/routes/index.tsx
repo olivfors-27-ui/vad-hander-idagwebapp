@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Clock, Lock, MapPin, Plus, Sparkles, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { AppShell } from "@/components/hander/AppShell";
 import { DesktopHome } from "@/components/hander/DesktopHome";
-import { EventCover, priceLabel, SponsoredBadge } from "@/components/hander/EventBits";
+import { EventCover, EventPriceBadge, EventPriceLine, SponsoredBadge } from "@/components/hander/EventBits";
 import {
   CATEGORY_GRADIENT,
   ME,
@@ -38,7 +38,6 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-/** Diskret abstrakt kartgrafik med färgade linjer bakom toppen av sidan. */
 function MapArt() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-64 overflow-hidden">
@@ -123,39 +122,34 @@ function SectionHead({
   );
 }
 
-/** Stort, mörk-gradient-kort för populära aktiviteter. */
+/** Kort som i det tidigare projektet: liten bild ovanpå informationen. */
 function PopularCard({ event }: { event: EventItem }) {
   const c = categoryById(event.category);
-  const organizer = userById(event.organizerId, event.organizerName);
-  const temporary = isTemporaryEvent(event);
   return (
     <Link
       to="/event/$id"
       params={{ id: event.id }}
-      aria-label={`Visa ${event.name}${temporary ? " – temporärt event från Visit Stockholm" : ""}`}
-      className="popular-event-card relative block w-60 shrink-0 overflow-hidden rounded-3xl border-[7px] border-[#E45048] bg-[#FFFFFF] shadow-[var(--shadow-card)] transition-transform active:scale-[0.98]"
+      aria-label={`Visa ${event.name}`}
+      className="popular-event-card block w-40 shrink-0 overflow-hidden rounded-2xl border-[4px] border-[#E45048] bg-[#FFFFFF] shadow-[var(--shadow-card)] transition-transform active:scale-[0.98]"
     >
-      <EventCover event={event} className="h-44" />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
-      <span className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-background/90 py-1 pl-1.5 pr-3 text-[10px] font-bold text-foreground">
-        <span
-          className="flex h-[30px] w-[30px] items-center justify-center rounded-full border-2 border-background text-[15px]"
-          style={{ background: organizer.color }}
-          aria-hidden
-        >
-          {organizer.avatar}
+      <div className="relative">
+        <EventCover event={event} className="aspect-square w-full" />
+        <span className="absolute left-1 top-1 rounded-full bg-background/90 px-1.5 py-0.5 text-[9px] font-bold text-foreground">
+          {c.emoji} {c.label}
         </span>
-        {c.emoji} {c.label}
-      </span>
-      <div className="absolute inset-x-3 bottom-3 text-background">
-        <p className="font-display text-base font-bold leading-tight">{event.name}</p>
-        <p className="mt-1 flex items-center gap-1 text-[11px] opacity-90">
+      </div>
+      <div className="space-y-0.5 p-2.5">
+        <p className="line-clamp-2 font-display text-[13px] font-bold leading-tight text-[#2A2421]">
+          {event.name}
+        </p>
+        <p className="flex items-center gap-1 text-[10px] text-muted-foreground">
           <MapPin className="h-3 w-3 shrink-0" />
           <span className="truncate">{event.place}</span>
         </p>
-        <p className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold opacity-90">
+        <p className="flex items-center gap-1 text-[10px] font-semibold text-[#2A2421]">
           <Clock className="h-3 w-3 shrink-0" /> {formatDay(event.date)} · {eventTimeLabel(event)}
         </p>
+        <EventPriceLine event={event} />
       </div>
     </Link>
   );
@@ -169,27 +163,28 @@ function SponsoredCard({ event }: { event: EventItem }) {
       to="/event/$id"
       params={{ id: event.id }}
       aria-label={`Sponsrat: ${event.name}`}
-      className="sponsored-event-card flex w-full flex-col overflow-hidden rounded-3xl border border-primary/25 bg-card shadow-[var(--shadow-card)] ring-1 ring-primary/10 transition-transform active:scale-[0.99]"
+      className="sponsored-event-card group flex w-full items-center gap-3 rounded-2xl border-[3px] border-[#E57657] bg-card p-2 shadow-[var(--shadow-card)] ring-1 ring-primary/10 transition-transform active:scale-[0.99]"
     >
-        <EventCover event={event} className="relative h-28 shrink-0 sm:h-32" />
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3.5">
-        <p className="font-display text-base font-bold leading-tight sm:text-lg">{event.name}</p>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-          <span className="flex min-w-0 items-center gap-1">
-            <MapPin className="h-3 w-3 shrink-0" />
-            <span className="truncate">{event.place}</span>
-          </span>
-          <span className="flex shrink-0 items-center gap-1">
-            <Clock className="h-3 w-3 shrink-0" /> {formatDay(event.date)} · {eventTimeLabel(event)}
-          </span>
+      <EventCover event={event} className="h-20 w-20 shrink-0 rounded-xl" />
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <p className="truncate font-display text-sm font-bold leading-tight">{event.name}</p>
+        <p className="flex items-center gap-1 text-[10px] text-muted-foreground">
+          <MapPin className="h-3 w-3 shrink-0" />
+          <span className="truncate">{event.place}</span>
         </p>
-        <p className="flex flex-wrap items-center gap-2 text-[11px]">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px]">
           <span className="rounded-full bg-secondary px-2 py-0.5 font-bold text-secondary-foreground">
             {c.emoji} {c.label}
           </span>
-          <span className="font-bold text-primary">{priceLabel(event.price, event.priceKnown)}</span>
+          <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
+            <Clock className="h-3 w-3 shrink-0" /> {formatDay(event.date)} · {eventTimeLabel(event)}
+          </span>
         </p>
       </div>
+      <EventPriceBadge
+        event={event}
+        className="shrink-0 rounded-full bg-[#F7E5D5] px-2 py-1 text-[10px] font-bold text-[#8A5A22]"
+      />
     </Link>
   );
 }
@@ -204,7 +199,6 @@ const PLAN_COVERS = {
 } as const;
 
 function planCover(plan: Plan) {
-  // Äldre sparade planer kan sakna bild eller ha ett gammalt emoji-värde i image.
   if (plan.image?.startsWith("http")) return plan.image;
   const title = `${plan.title} ${plan.note}`.toLowerCase();
   if (title.includes("karaoke")) return PLAN_COVERS.karaoke;
@@ -288,13 +282,9 @@ function OrganizedRow({ event }: { event: EventItem }) {
   );
 }
 
-type HomeTab = "upptack" | "sponsrat";
-
 function Home() {
   const { publicEvents, sponsoredEvents, events, plans, me } = useHander();
-  // UI-guard: skapa-event-länkarna visas bara för inloggade.
   const loggedIn = useIsLoggedIn();
-  const [tab, setTab] = useState<HomeTab>("upptack");
 
   const popular = useMemo(
     () =>
@@ -315,7 +305,6 @@ function Home() {
     [events, me],
   );
 
-  // Desktop (≥1024px) har eget flöde. Mobilvyn nedan är oförändrad.
   const desktop = useDesktop();
   if (desktop) {
     return (
@@ -328,66 +317,6 @@ function Home() {
   return (
     <AppShell title="Tagalong" subtitle="Hitta skoj i Stockholm idag">
       <div className="relative space-y-7 pb-4 pt-5">
-        {/* Flikar: Upptäck (allt) och Sponsrat (betald placering). */}
-        <div className="mx-4 flex gap-1 rounded-full bg-[#F7E5D5] p-1">
-          {(
-            [
-              ["upptack", "Upptäck"],
-              ["sponsrat", `Sponsrat${sponsored.length ? ` · ${sponsored.length}` : ""}`],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setTab(id)}
-              aria-pressed={tab === id}
-              className={`flex-1 rounded-full px-3 py-2 text-xs font-bold transition-colors ${
-                tab === id ? "bg-[#E45048] text-[#FFFDF9] shadow-[0_2px_0_rgba(112,28,23,.2)]" : "text-[#8C7A6B]"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {tab === "sponsrat" ? (
-          <section className="section-zone section-zone--pink relative space-y-3">
-            <SectionHead
-              title="Sponsrade events"
-              dot="var(--section-pink)"
-              tone="pink"
-              badge={sponsored.length ? `${sponsored.length}` : undefined}
-            />
-            <div className="space-y-3 px-4">
-              {sponsored.map((e) => (
-                <SponsoredCard key={e.id} event={e} />
-              ))}
-              {sponsored.length === 0 && (
-                <Link
-                  to="/arrangor"
-                  aria-label="Ansök om sponsring för ditt event"
-                  className="flex items-center gap-3 rounded-2xl border border-[#e57657]/30 bg-[#FDEBE7] p-3.5 transition-transform active:scale-[0.99]"
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e57657] text-white shadow-[0_6px_14px_-6px_rgba(229,118,87,0.85)]">
-                    <Sparkles className="h-5 w-5" strokeWidth={2.4} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold leading-snug">
-                      Vill du ge ditt event extra exponering?
-                    </span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
-                      Ansök om sponsring via arrangörspanelen så kan ditt event lyftas här.
-                      Sponsring blir möjlig först när ett event skapats och godkänts av en moderator.
-                    </span>
-                  </span>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-[#e57657]" />
-                </Link>
-              )}
-            </div>
-          </section>
-        ) : (
-          <>
-        {/* Sektion 1 – Mest populära */}
         <section className="section-zone section-zone--red relative space-y-3">
           <SectionHead title="Mest populära nära dig" to="/sok" dot="var(--section-red)" tone="red" />
           <div className="no-scrollbar flex gap-3 overflow-x-auto px-4 pb-1">
@@ -398,14 +327,46 @@ function Home() {
           </div>
         </section>
 
-        {/* Sektion 3 – Dina organiserade event */}
+        <section className="section-zone section-zone--pink relative space-y-3">
+          <SectionHead
+            title="Sponsrade events"
+            dot="var(--section-pink)"
+            tone="pink"
+            badge={sponsored.length ? `${sponsored.length}` : undefined}
+          />
+          <div className="space-y-2 px-4">
+            {sponsored.map((e) => (
+              <SponsoredCard key={e.id} event={e} />
+            ))}
+            {sponsored.length === 0 && (
+              <Link
+                to="/arrangor"
+                aria-label="Ansök om sponsring för ditt event"
+                className="flex items-center gap-3 rounded-2xl border border-[#e57657]/30 bg-[#FDEBE7] p-3.5 transition-transform active:scale-[0.99]"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e57657] text-white shadow-[0_6px_14px_-6px_rgba(229,118,87,0.85)]">
+                  <Sparkles className="h-5 w-5" strokeWidth={2.4} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold leading-snug">
+                    Vill du ge ditt event extra exponering?
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    Ansök om sponsring via arrangörspanelen så kan ditt event lyftas här.
+                  </span>
+                </span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#e57657]" />
+              </Link>
+            )}
+          </div>
+        </section>
+
         <section className="section-zone section-zone--coral relative space-y-3">
           <SectionHead title="Dina organiserade event" to="/arrangor" dot="#E57657" tone="coral" />
           <div className="space-y-2 px-4">
             {organized.length > 0 ? (
               organized.map((e) => <OrganizedRow key={e.id} event={e} />)
             ) : (
-              /* Tomt läge för både inloggade och utloggade: /skapa skickar vidare till inloggning. */
               <Link
                 to="/skapa"
                 aria-label="Skapa ett event"
@@ -428,7 +389,6 @@ function Home() {
           </div>
         </section>
 
-        {/* Sektion 4 – Inbjudna events / planer */}
         <section className="section-zone section-zone--orange relative space-y-3">
           <SectionHead
             title="Inbjudna events"
@@ -447,7 +407,6 @@ function Home() {
                 />
               ))
             ) : (
-              /* Tomt läge även utloggad, samma form som sektionen ovan men plan-CTA. */
               <Link
                 to="/skapa-plan"
                 aria-label="Skapa en plan"
@@ -469,8 +428,6 @@ function Home() {
             )}
           </div>
         </section>
-          </>
-        )}
       </div>
     </AppShell>
   );
