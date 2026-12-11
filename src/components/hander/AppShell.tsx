@@ -142,11 +142,14 @@ export function AppShell({
   title,
   subtitle,
   bare,
+  hideNav,
 }: {
   children: ReactNode;
   title?: string;
   subtitle?: string | undefined;
   bare?: boolean;
+  /** Döljer den fasta bottenmenyn, t.ex. på en helskärmsvy som ett event. */
+  hideNav?: boolean;
 }) {
   const desktop = useDesktop();
   const mainRef = useRef<HTMLElement | null>(null);
@@ -203,7 +206,7 @@ export function AppShell({
       >
         {children}
       </main>
-      <BottomNav />
+      {!hideNav && <BottomNav />}
     </div>
   );
 }
