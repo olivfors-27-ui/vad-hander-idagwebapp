@@ -1,5 +1,5 @@
-/* Desktophemmets justeringar. Filen importeras från styles.css och rör bara
-   desktophemmet – mobilvyn använder inte DesktopHome. */
+/* Desktopvyns justeringar. Filen importeras från styles.css och rör bara
+   desktop – mobilvyn påverkas inte. */
 
 /* Snabbfiltren fyller hela flödets bredd i stället för att scrolla i sidled. */
 .hander-home .hander-bubbles {
@@ -119,4 +119,15 @@
   .hander-feed-skeleton {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Vit bakgrund i hela desktopvyn i stället för den krämiga ytan.
+   Reglerna är mer specifika än .hander-desktop och .hander-desktop-sidebar
+   i styles.css, så de vinner utan !important. Mobilvyn påverkas inte. */
+html .hander-desktop {
+  background: #ffffff;
+}
+
+html .hander-desktop-sidebar {
+  background: #ffffff;
 }
