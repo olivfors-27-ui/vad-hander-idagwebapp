@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { normalizeTargetUrl, resolveEventImage } from "./src/lib/event-image";
+import { resolveEventPrice } from "./src/lib/event-price";
 
 /**
  * Cloudflare-funktionen /api/event-image (functions/api/event-image.ts) finns
@@ -49,6 +50,45 @@ function eventImageDevApi(): Plugin {
   };
 }
 
+/**
+ * Samma sak för /api/event-price: pris läses ur arrangörens sida i dev-läget,
+ * så att korten visar rätt pris även innan Cloudflare-funktionen finns.
+ */
+function eventPriceDevApi(): Plugin {
+  const cache = new Map<string, { price: number | null; free: boolean | null }>();
+  return {
+    name: "hander-event-price-dev-api",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use("/api/event-price", (req, res) => {
+        const requested = new URL(req.url ?? "", "http://localhost").searchParams.get("url");
+        const target = requested ? normalizeTargetUrl(requested) : undefined;
+        res.setHeader("content-type", "application/json; charset=utf-8");
+        if (!target) {
+          res.statusCode = 400;
+          res.end(JSON.stringify({ error: "Ogiltig URL." }));
+          return;
+        }
+        const key = target.toString();
+        const cached = cache.get(key);
+        if (cached) {
+          res.end(JSON.stringify(cached));
+          return;
+        }
+        void resolveEventPrice(key)
+          .then((result) => {
+            const payload = { price: result.price, free: result.free };
+            if (result.price !== null) cache.set(key, payload);
+            res.end(JSON.stringify(payload));
+          })
+          .catch(() => {
+            res.end(JSON.stringify({ price: null, free: null }));
+          });
+      });
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     tanstackStart({
@@ -62,6 +102,7 @@ export default defineConfig({
     tailwindcss(),
     tsconfigPaths(),
     eventImageDevApi(),
+    eventPriceDevApi(),
   ],
   server: {
     host: "127.0.0.1",
