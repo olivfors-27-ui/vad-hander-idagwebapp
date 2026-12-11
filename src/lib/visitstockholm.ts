@@ -8,7 +8,7 @@ const VISIT_SWEDEN_URL = "https://data.visitsweden.com/store/search";
 const MAX_PAGES = 50;
 export type FetchEventsOptions = { maxPages?: number };
 const MAX_DISTANCE_KM = 25;
-const STOCKHOLM_QUERY = "public:true AND rdfType:http\\://schema.org\\/Event";
+const STOCKHOLM_QUERY = "public:true AND rdfType:http://schema.org/Event";
 
 type ApiTitle = string | { sv?: string; en?: string };
 type ApiCategory = { slug?: string; title?: string; subcategories?: ApiCategory[] };
@@ -56,7 +56,12 @@ const textFor = (value: unknown): string => {
 };
 
 const stripHtml = (value: string) =>
-  value.replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
+  value
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/[ ]+/g, " ")
+    .trim();
 
 function parsePrice(value: unknown): number | undefined {
   if (typeof value === "number" && Number.isFinite(value) && value >= 0) return value;
@@ -65,19 +70,20 @@ function parsePrice(value: unknown): number | undefined {
     return parsePrice(record["price"]) ?? parsePrice(record["schema:price"]) ?? parsePrice(record["name"]) ?? parsePrice(record["description"]);
   }
   if (typeof value !== "string") return undefined;
-  const normalized = value.replace(/\s/g, "").replace(",", ".");
+  const normalized = value.replace(/[ ]/g, "").replace(",", ".");
   if (/gratis|free|kostar inget|kostnadsfritt|fri entr|fritt intr|ingen avgift|no charge|entréfri/i.test(normalized)) return 0;
-  const match = normalized.match(/(\d+(?:\.\d+)?)/);
+  const match = normalized.match(/([0-9]+(?:[.][0-9]+)?)/);
   return match ? Number(match[1]) : undefined;
 }
 
 function priceFromText(value: string): number | undefined {
   if (/gratis|free|kostar inget|kostnadsfritt|fri entr|fritt intr|ingen avgift|no charge|entréfri/i.test(value)) return 0;
-  const match = value.match(/(?:från|from|pris|entr[eé]|biljett)?\s*(\d{2,5})\s*(?:kr|sek|:-)/i);
+  const match = value.match(/(?:från|from|pris|entr[eé]|biljett)?[ ]*([0-9]{2,5})[ ]*(?:kr|sek|:-)/i);
   return match ? Number(match[1]) : undefined;
 }
 
-const validDate = (value: string | null | undefined) => Boolean(value && /^\d{4}-\d{2}-\d{2}/.test(value));
+const validDate = (value: string | null | undefined) =>
+  Boolean(value && /^[0-9]{4}-[0-9]{2}-[0-9]{2}/.test(value));
 const dateOnly = (value: string) => value.slice(0, 10);
 
 const stockholmToday = (): string =>
@@ -86,7 +92,7 @@ const stockholmToday = (): string =>
 const normalizeTime = (value: string | null | undefined): string | null => {
   if (!value) return null;
   const timePart = value.includes("T") ? value.slice(value.indexOf("T") + 1) : value;
-  const match = /(\d{1,2})[:.](\d{2})/.exec(timePart);
+  const match = /([0-9]{1,2})[:.]([0-9]{2})/.exec(timePart);
   if (!match) return null;
   const hours = Number(match[1]);
   const minutes = Number(match[2]);
@@ -96,8 +102,8 @@ const normalizeTime = (value: string | null | undefined): string | null => {
 
 const timeFromText = (text: string): string | null => {
   const match =
-    /kl\.?\s*(\d{1,2})[:.](\d{2})/i.exec(text) ??
-    /\b(\d{1,2})[.:](\d{2})\s*(?:–|-|till)\s*\d{1,2}[.:]\d{2}/.exec(text);
+    /kl[.]?[ ]*([0-9]{1,2})[:.]([0-9]{2})/i.exec(text) ??
+    /([0-9]{1,2})[.:]([0-9]{2})[ ]*(?:–|-|till)[ ]*[0-9]{1,2}[.:][0-9]{2}/.exec(text);
   if (!match) return null;
   const hours = Number(match[1]);
   const minutes = Number(match[2]);
@@ -156,7 +162,7 @@ const toEvent = ({ id, title, description, address, venue, date, start, end, lat
     price: price ?? 0,
     priceKnown: price !== undefined,
     description,
-    ...(typeof image === "string" && /^https?:\/\//i.test(image) ? { image } : {}),
+    ...(typeof image === "string" && /^https?:[/][/]/i.test(image) ? { image } : {}),
     organizerId,
     interested: [],
     visibility: "public",
@@ -253,7 +259,7 @@ const refId = (value: unknown): string | undefined => {
 };
 
 function firstImage(value: unknown): string | undefined {
-  if (typeof value === "string") return /^https?:\/\//i.test(value) ? value : undefined;
+  if (typeof value === "string") return /^https?:[/][/]/i.test(value) ? value : undefined;
   if (Array.isArray(value)) {
     for (const item of value) {
       const image = firstImage(item);
