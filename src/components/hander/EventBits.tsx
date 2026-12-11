@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Bookmark, Heart, Lock, MapPin, Radio, Share2, Sparkles, User as UserIcon, Users } from "lucide-react";
+import { Bookmark, Heart, Lock, MapPin, Radio, Share2, Sparkles, Ticket, User as UserIcon, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { ShareSheet, absoluteUrl } from "@/components/hander/ShareSheet";
@@ -61,7 +61,6 @@ export function MaybeEventLink({
   return <div className={className}>{children}</div>;
 }
 
-/** Diskret, professionell märkning för sponsrat innehåll. */
 export function SponsoredBadge({
   className,
   tone = "light",
@@ -85,7 +84,6 @@ export function SponsoredBadge({
   );
 }
 
-/** Märkning för event som hämtats från Stockholms stads event-API. */
 export function StockholmApiBadge({ className }: { className?: string }) {
   return (
     <span
@@ -111,13 +109,14 @@ export function CategoryChip({ category }: { category: EventItem["category"] }) 
 }
 
 export function priceLabel(price: number, priceKnown = true) {
-  if (!priceKnown) return "Pris hos arrangören";
+  if (!priceKnown) return "";
   return price === 0 ? "Gratis" : `${price} kr`;
 }
 
 export function PriceLabel({ event, className }: { event: EventItem; className?: string }) {
   const label = priceLabel(event.price, event.priceKnown);
-  if (!event.priceKnown || !event.sourceUrl) {
+  if (!label) return null;
+  if (!event.sourceUrl) {
     return <span className={className}>{label}</span>;
   }
   return (
@@ -133,11 +132,6 @@ export function PriceLabel({ event, className }: { event: EventItem; className?:
   );
 }
 
-/**
- * Hämtar en riktig eventbild från arrangörens officiella sida via vår
- * serverfunktion (/api/event-image). Returnerar null tills en bild hittats
- * eller kanske gett upp – fallbacken (kategorigradient) visas tills dess.
- */
 export function useOfficialEventImage(event: Pick<EventItem, "id" | "image" | "sourceUrl">) {
   const [image, setImage] = useState<string | undefined>(event.image);
   const sourceUrl = event.sourceUrl;
@@ -161,6 +155,82 @@ export function useOfficialEventImage(event: Pick<EventItem, "id" | "image" | "s
   return image;
 }
 
+const priceCache = new Map<string, { price: number | null; free: boolean | null }>();
+
+export function useOfficialPrice(event: Pick<EventItem, "price" | "priceKnown" | "sourceUrl">) {
+  const sourceUrl = event.sourceUrl;
+  const known = event.priceKnown !== false;
+  const [lookup, setLookup] = useState<{ price: number | null; free: boolean | null } | null>(
+    () => (sourceUrl ? priceCache.get(sourceUrl) ?? null : null),
+  );
+  useEffect(() => {
+    if (known || !sourceUrl) return;
+    const cached = priceCache.get(sourceUrl);
+    if (cached) {
+      setLookup(cached);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch(`/api/event-price?url=${encodeURIComponent(sourceUrl)}`);
+        if (!response.ok) return;
+        const payload = (await response.json()) as {
+          price?: number | null;
+          free?: boolean | null;
+        };
+        const result = { price: payload.price ?? null, free: payload.free ?? null };
+        priceCache.set(sourceUrl, result);
+        if (!cancelled) setLookup(result);
+      } catch {
+        // Inget pris – inget pris visas.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [known, sourceUrl]);
+  return lookup;
+}
+
+function usePriceInfo(event: EventItem) {
+  const lookup = useOfficialPrice(event);
+  const fetched = lookup?.price ?? null;
+  const known = event.priceKnown !== false || fetched !== null;
+  const price = fetched ?? event.price;
+  return { known, price };
+}
+
+export function EventPrice({
+  event,
+  className,
+  fallback = "",
+}: {
+  event: EventItem;
+  className?: string;
+  fallback?: string;
+}) {
+  const { known, price } = usePriceInfo(event);
+  const label = priceLabel(price, known);
+  return <span className={className}>{label || fallback}</span>;
+}
+
+export function EventPriceLine({ event }: { event: EventItem }) {
+  const { known, price } = usePriceInfo(event);
+  if (!known) return null;
+  return (
+    <p className="flex items-center gap-1 text-[10px] font-bold text-[#8A5A22]">
+      <Ticket className="h-3 w-3 shrink-0" /> {priceLabel(price, true)}
+    </p>
+  );
+}
+
+export function EventPriceBadge({ event, className }: { event: EventItem; className?: string }) {
+  const { known, price } = usePriceInfo(event);
+  if (!known) return null;
+  return <span className={className}>{priceLabel(price, true)}</span>;
+}
+
 export function EventCover({
   event,
   className,
@@ -172,11 +242,7 @@ export function EventCover({
 }) {
   const c = categoryById(event.category);
   const image = useOfficialEventImage(event);
-  // Om en bild-URL är trasig faller vi tillbaka på kategorigradienten i
-  // stället för att lämna en tom grå yta.
   const [failed, setFailed] = useState(false);
-  // Arrangörens egen bild när den finns. Annars kategorigradienten med
-  // kategori-emoji – hellre tematiskt rätt än ett slumpmässigt stockfoto.
   if (image && !failed) {
     return (
       <div className={cn("relative overflow-hidden bg-secondary", className)}>
@@ -201,11 +267,9 @@ export function EventCover({
   );
 }
 
-/** Kompakt kort som används i listor och karuseller. */
 export function EventCard({ event, compact }: { event: EventItem; compact?: boolean }) {
   const { saved, interested, toggleSaved, toggleInterested, interestedCount, followingInterested, track } =
     useHander();
-  // UI-guard: "Planera med kompisar" kräver inloggning.
   const { go: goCreate } = useGoCreate();
   const [shareOpen, setShareOpen] = useState(false);
   const isSaved = saved.includes(event.id);
@@ -348,7 +412,6 @@ export function EventCard({ event, compact }: { event: EventItem; compact?: bool
   );
 }
 
-/** Rad i listvyn (tid till vänster). */
 export function EventRow({ event }: { event: EventItem }) {
   const { followingInterested } = useHander();
   const follows = followingInterested(event);
@@ -381,9 +444,6 @@ export function EventRow({ event }: { event: EventItem }) {
           </p>
         )}
       </div>
-      <span className="shrink-0 rounded-full bg-secondary px-2 py-1 text-[11px] font-bold">
-        <PriceLabel event={event} />
-      </span>
     </Link>
   );
 }
