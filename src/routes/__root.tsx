@@ -15,6 +15,7 @@ import clusterCss from "leaflet.markercluster/dist/MarkerCluster.css?url";
 import clusterDefaultCss from "leaflet.markercluster/dist/MarkerCluster.Default.css?url";
 import { HanderProvider } from "@/lib/hander-store";
 import { Toaster } from "@/components/ui/sonner";
+import { DEFAULT_OG_IMAGE, SITE_NAME, absoluteUrl } from "@/lib/seo";
 
 function NotFoundComponent() {
   return (
@@ -82,9 +83,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#e45048" },
       {
         name: "description",
-        content: "Social karta för events, fester och platser nära dig.",
+        content:
+          "Tagalong visar aktiviteter, evenemang och platser i Stockholm. Hitta något att göra och planera med vänner.",
       },
+      { name: "robots", content: "index, follow, max-image-preview:large" },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: SITE_NAME },
+      { property: "og:locale", content: "sv_SE" },
+      { property: "og:image", content: absoluteUrl(DEFAULT_OG_IMAGE) },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [

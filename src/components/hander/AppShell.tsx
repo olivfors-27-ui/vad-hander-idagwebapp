@@ -21,8 +21,18 @@ const NAV_RIGHT = [
   { to: "/sparat", label: "Sparat", icon: Bookmark },
 ] as const;
 
-export function TopBar({ title, subtitle }: { title: string; subtitle?: string | undefined }) {
+export function TopBar({
+  title,
+  subtitle,
+  titleAs = "h1",
+}: {
+  title: string;
+  subtitle?: string | undefined;
+  /** "p" används när sidan har en egen h1 i innehållet. */
+  titleAs?: "h1" | "p" | undefined;
+}) {
   const { unreadNotifications } = useHander();
+  const TitleTag = titleAs;
   return (
     <header className="shrink-0 sticky top-0 z-30 hander-topbar">
       <div className="hander-topbar-inner flex items-center justify-between gap-3 px-4 pb-3 pt-3.5">
@@ -36,7 +46,9 @@ export function TopBar({ title, subtitle }: { title: string; subtitle?: string |
         </Link>
         {/* Underrubrikplatsen reserveras alltid så att titeln ligger på samma nivå på alla sidor. */}
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display text-[19px] font-bold leading-tight">{title}</h1>
+          <TitleTag className="truncate font-display text-[19px] font-bold leading-tight">
+            {title}
+          </TitleTag>
           <p
             className={cn("truncate text-xs text-muted-foreground", !subtitle && "invisible")}
             aria-hidden={!subtitle}
@@ -143,6 +155,7 @@ export function AppShell({
   subtitle,
   bare,
   hideNav,
+  titleAs,
 }: {
   children: ReactNode;
   title?: string;
@@ -150,6 +163,8 @@ export function AppShell({
   bare?: boolean;
   /** Döljer den fasta bottenmenyn, t.ex. på en helskärmsvy som ett event. */
   hideNav?: boolean;
+  /** "p" när sidan har en egen h1 i innehållet, så rubriknivåerna stämmer. */
+  titleAs?: "h1" | "p";
 }) {
   const desktop = useDesktop();
   const mainRef = useRef<HTMLElement | null>(null);
@@ -195,7 +210,7 @@ export function AppShell({
       <div className="hander-notch" aria-hidden />
       {!bare && title ? (
         <>
-          <TopBar title={title} subtitle={subtitle} />
+          <TopBar title={title} subtitle={subtitle} titleAs={titleAs} />
           {/* Fyrfärgslinje som avdelare mellan topbar och resten av appen. */}
           <div className="hander-lines h-[4px] shrink-0" aria-hidden />
         </>

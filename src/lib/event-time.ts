@@ -82,6 +82,14 @@ export function isWithinLookahead(date: string, now = new Date()): boolean {
 
 export const ALL_DAY_TIME = "Hela dagen";
 
+/** Datum i klartext, t.ex. "12 december". Används i titlar och beskrivningar. */
+export function longDateLabel(date: string): string {
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)) return date;
+  return new Intl.DateTimeFormat("sv-SE", { day: "numeric", month: "long" }).format(
+    new Date(`${date}T12:00:00`),
+  );
+}
+
 /**
  * Tiden som skrivs ut i listor och kort. Källans egen tid används när den
  * finns; saknas den skrivs "Hela dagen" ut i stället för en påhittad tid.

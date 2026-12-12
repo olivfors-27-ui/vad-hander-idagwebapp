@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Bookmark, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EventCover, SponsoredBadge, priceLabel } from "@/components/hander/EventBits";
+import { LANDING_PAGES } from "@/components/hander/SeoLanding";
 import { formatDay, hasEnded, useHander } from "@/lib/hander-store";
 import { eventTimeLabel } from "@/lib/event-time";
 import type { EventItem } from "@/lib/hander-data";
@@ -159,6 +160,22 @@ export function DesktopRightRail() {
         </div>
       </section>
 
+      {/* Guiderna: samma fyra sidor som på mobilen, så de går att nå även här. */}
+      <section className="mt-6">
+        <h2 className="text-sm font-extrabold">Guider</h2>
+        <nav aria-label="Guider" className="mt-2 space-y-1">
+          {LANDING_PAGES.map((page) => (
+            <Link
+              key={page.to}
+              to={page.to}
+              className="block rounded-xl px-3 py-2 text-sm font-semibold hover:bg-secondary"
+            >
+              {page.label}
+            </Link>
+          ))}
+        </nav>
+      </section>
+
       <footer className="mt-7 space-y-2 text-[11px] text-muted-foreground">
         <nav aria-label="Information" className="flex flex-wrap gap-x-2 gap-y-1">
           {(
@@ -183,7 +200,11 @@ export function DesktopRightRail() {
       </footer>
 
       {info && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" role="dialog" aria-modal>
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal
+        >
           <button
             type="button"
             aria-label="Stäng"
