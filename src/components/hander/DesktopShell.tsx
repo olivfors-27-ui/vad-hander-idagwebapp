@@ -50,7 +50,9 @@ function readRecent(): string[] {
   try {
     const raw = localStorage.getItem(RECENT_KEY);
     const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string").slice(0, 8) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((v): v is string => typeof v === "string").slice(0, 8)
+      : [];
   } catch {
     return [];
   }
@@ -60,7 +62,10 @@ function rememberSearch(term: string) {
   const trimmed = term.trim();
   if (!trimmed) return;
   try {
-    const next = [trimmed, ...readRecent().filter((v) => v.toLowerCase() !== trimmed.toLowerCase())];
+    const next = [
+      trimmed,
+      ...readRecent().filter((v) => v.toLowerCase() !== trimmed.toLowerCase()),
+    ];
     localStorage.setItem(RECENT_KEY, JSON.stringify(next.slice(0, 8)));
   } catch {
     /* sökhistoriken är en bekvämlighet, inte ett krav */
@@ -133,7 +138,17 @@ export function DesktopShell({
   // Sidor som ritar sin egen rubrik (eller fyller ytan) ska inte få en extra.
   const ownHeading =
     isHome ||
-    ["/sok", "/profil", "/karta", "/skapa", "/installningar"].some((path) => isActive(path)) ||
+    [
+      "/sok",
+      "/profil",
+      "/karta",
+      "/skapa",
+      "/installningar",
+      "/aktiviteter-stockholm",
+      "/evenemang-stockholm",
+      "/saker-att-gora-idag",
+      "/aktiviteter-med-vanner",
+    ].some((path) => isActive(path)) ||
     pathname.startsWith("/event/") ||
     pathname.startsWith("/join/") ||
     pathname.startsWith("/privat/");
@@ -233,7 +248,9 @@ export function DesktopShell({
                   </span>
                   {!panelOpen && <span className="hander-nav-label">{item.label}</span>}
                   {item.badge ? (
-                    <span className="hander-sidebar-badge">{item.badge > 99 ? "99+" : item.badge}</span>
+                    <span className="hander-sidebar-badge">
+                      {item.badge > 99 ? "99+" : item.badge}
+                    </span>
                   ) : null}
                 </>
               );
@@ -393,9 +410,7 @@ export function DesktopShell({
               {PRIVACY_SECTIONS.map((section) => (
                 <section key={section.title}>
                   <h3 className="text-sm font-extrabold">{section.title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-foreground/85">
-                    {section.body}
-                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-foreground/85">{section.body}</p>
                 </section>
               ))}
             </div>
@@ -414,7 +429,12 @@ export function DesktopShell({
           )}
         >
           {isCreate ? (
-            <div className="hander-modal-card" role="dialog" aria-modal="true" aria-label="Skapa event">
+            <div
+              className="hander-modal-card"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Skapa event"
+            >
               <button
                 type="button"
                 aria-label="Stäng"
@@ -430,9 +450,7 @@ export function DesktopShell({
               {title && !ownHeading && (
                 <header className="hander-desktop-heading">
                   <h1 className="font-display text-2xl font-extrabold tracking-tight">{title}</h1>
-                  {subtitle && (
-                    <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>
-                  )}
+                  {subtitle && <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>}
                 </header>
               )}
               {children}
