@@ -93,9 +93,12 @@ export default defineConfig({
   plugins: [
     tanstackStart({
       server: { entry: "server" },
-      spa: {
+      // Sidorna byggs till färdig HTML vid bygget. Då får varje adress egen
+      // titel, H1 och text direkt i svaret, även för robotar som inte kör
+      // JavaScript. Övriga adresser (t.ex. eventsidor) renderas som förut.
+      prerender: {
         enabled: true,
-        prerender: { outputPath: "/index.html" },
+        crawlLinks: false,
       },
     }),
     react(),

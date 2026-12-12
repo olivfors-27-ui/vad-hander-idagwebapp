@@ -1,0 +1,65 @@
+# Privata sidor ska inte indexeras. Direktivet ligger i HTTP-svaret, så det
+# gäller även den färdiga HTML:en och behöver inte JavaScript.
+
+/planer*
+  X-Robots-Tag: noindex, nofollow
+
+/sparat*
+  X-Robots-Tag: noindex, nofollow
+
+/vanner*
+  X-Robots-Tag: noindex, nofollow
+
+/profil*
+  X-Robots-Tag: noindex, nofollow
+
+/notiser*
+  X-Robots-Tag: noindex, nofollow
+
+/installningar*
+  X-Robots-Tag: noindex, nofollow
+
+/admin*
+  X-Robots-Tag: noindex, nofollow
+
+/arrangor*
+  X-Robots-Tag: noindex, nofollow
+
+/loggain*
+  X-Robots-Tag: noindex, nofollow
+
+/valkommen*
+  X-Robots-Tag: noindex, nofollow
+
+/skapa*
+  X-Robots-Tag: noindex, nofollow
+
+/overraska*
+  X-Robots-Tag: noindex, nofollow
+
+/foljer*
+  X-Robots-Tag: noindex, nofollow
+
+/foresla-plats*
+  X-Robots-Tag: noindex, nofollow
+
+/auth/*
+  X-Robots-Tag: noindex, nofollow
+
+/join/*
+  X-Robots-Tag: noindex, nofollow
+
+/p/*
+  X-Robots-Tag: noindex, nofollow
+
+/privat/*
+  X-Robots-Tag: noindex, nofollow
+
+/anvandare/*
+  X-Robots-Tag: noindex, nofollow
+
+/plan/*
+  X-Robots-Tag: noindex, nofollow
+
+/event/*/hantera*
+  X-Robots-Tag: noindex, nofollow
