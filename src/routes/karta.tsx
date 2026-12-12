@@ -18,17 +18,17 @@ import {
   type Filters,
   type SortMode,
 } from "@/lib/hander-store";
+import { seoHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/karta")({
-  head: () => ({
-    meta: [
-      { title: "Karta – Tagalong" },
-      { name: "description", content: "Se events och platser nära dig på kartan." },
-      { property: "og:title", content: "Karta – Tagalong" },
-      { property: "og:description", content: "Interaktiv karta med events och platser." },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      title: "Karta över evenemang och platser i Stockholm | Tagalong",
+      description:
+        "Interaktiv karta med evenemang och fasta platser i Stockholm. Filtrera på kategori och dag, och öppna varje träff direkt i kartan.",
+      path: "/karta",
+    }),
   component: MapPage,
 });
 
@@ -63,17 +63,15 @@ function MapPage() {
   // Fasta platser är permanenta ställen; event är alltid tillfälliga. Därför
   // visar Fasta-fliken inga event alls, och Event-fliken inga platser.
   const showPlaces = source !== "event";
-  const visiblePlaces = useMemo(
-    () => (showPlaces ? store.places : []),
-    [showPlaces, store.places],
-  );
+  const visiblePlaces = useMemo(() => (showPlaces ? store.places : []), [showPlaces, store.places]);
   const all = useMemo(
-    () =>
-      source === "fasta" ? [] : [...store.publicEvents, ...store.myPrivateEvents],
+    () => (source === "fasta" ? [] : [...store.publicEvents, ...store.myPrivateEvents]),
     [store.publicEvents, store.myPrivateEvents, source],
   );
   const events = useMemo(() => sortEvents(filterEvents(all, filters), sort), [all, filters, sort]);
 
+  // Filteroverlayn ligger ovanpå kartan. Vi mäter dess höjd så att sökfältet i
+  // kartan läggs precis under filtren i stället för att hamna bakom dem.
   useEffect(() => {
     if (view !== "karta") return;
     const node = overlayRef.current;
@@ -97,13 +95,17 @@ function MapPage() {
             : `${events.length} event nära dig`
       }
     >
+      {/* Verktygsraden hör bara till listvyn – i kartvyn ligger filtren som overlay
+          ovanpå kartan i stället och tar ingen plats i layouten. */}
       {view === "lista" && (
         <div className="map-page-toolbar space-y-3 px-4 py-3">
+          {/* Rubrik vänsterställd, i samma stil som hem-sektionerna: prick + squiggle under. */}
           <div className="map-discover-heading">
             <h2 className="map-discover-title font-display text-xl font-bold text-foreground">
               Upptäck
             </h2>
           </div>
+          {/* Toggle + filter hålls på samma rad med tydlig luft mellan knapparna. */}
           <div className="map-controls flex items-center gap-3">
             <FilterButton filters={filters} onOpen={() => setSheetOpen(true)} />
             <div className="ml-auto">
@@ -115,6 +117,11 @@ function MapPage() {
       )}
 
       {view === "karta" ? (
+        /* Helskärm: kartan täcker hela fliken (även bakom den flytande tabbaren)
+           och filtren ligger som ett overlay högst upp i stället för att ta plats. */
+        /* z-0 gör kartan till en egen stacking context: alla Leaflet-lager (panes
+           och kontroller har z-index 400–700) stannar då under appens egna ytor,
+           så att t.ex. filterbladet hamnar ovanpå kartan i stället för bakom. */
         <div className="absolute inset-0 z-0 overflow-hidden bg-[#e8eee5]">
           <div className="absolute inset-0">
             <MapCanvas
@@ -136,6 +143,8 @@ function MapPage() {
             />
           </div>
 
+          {/* Filteroverlay. pointer-events-none på ramen så att kartan går att
+              panorera i glappet mellan ytorna; själva korten fångar egna klick. */}
           <div
             ref={overlayRef}
             className="pointer-events-none absolute inset-x-0 top-0 z-[600] flex flex-col gap-2 px-3 pb-2"
@@ -152,6 +161,7 @@ function MapPage() {
             </div>
           </div>
 
+          {/* Liten kreditrad ovanför tabbaren – ersätter det gamla infokortet. */}
           <div
             className="pointer-events-none absolute inset-x-0 z-[550] flex px-3"
             style={{ bottom: "calc(92px + env(safe-area-inset-bottom))" }}
@@ -162,14 +172,15 @@ function MapPage() {
                 : `${events.length} träffar · ${source === "event" ? "temporära event" : "alla event"}`}
             </span>
           </div>
-
         </div>
       ) : (
         <div className="map-list-view space-y-3 px-4">
           <div className="rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-card)]">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">Lista</p>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                  Lista
+                </p>
                 <p className="mt-0.5 text-sm font-semibold">
                   {source === "fasta"
                     ? `${visiblePlaces.length} ställen att gå till när som helst`
@@ -213,28 +224,28 @@ function MapPage() {
             </>
           ) : (
             <>
-          <SortBar sort={sort} setSort={setSort} />
-          {Object.entries(
-            events.reduce<Record<string, EventItem[]>>((acc, e) => {
-              const key = formatDay(e.date);
-              (acc[key] ||= []).push(e);
-              return acc;
-            }, {}),
-          ).map(([day, list]) => (
-            <div key={day} className="space-y-2">
-              <p className="pt-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-                {day}
-              </p>
-              {list.map((e) => (
-                <EventRow key={e.id} event={e} />
+              <SortBar sort={sort} setSort={setSort} />
+              {Object.entries(
+                events.reduce<Record<string, EventItem[]>>((acc, e) => {
+                  const key = formatDay(e.date);
+                  (acc[key] ||= []).push(e);
+                  return acc;
+                }, {}),
+              ).map(([day, list]) => (
+                <div key={day} className="space-y-2">
+                  <p className="pt-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                    {day}
+                  </p>
+                  {list.map((e) => (
+                    <EventRow key={e.id} event={e} />
+                  ))}
+                </div>
               ))}
-            </div>
-          ))}
-          {events.length === 0 && (
-            <p className="py-10 text-center text-sm text-muted-foreground">
-              Inga event matchar dina filter.
-            </p>
-          )}
+              {events.length === 0 && (
+                <p className="py-10 text-center text-sm text-muted-foreground">
+                  Inga event matchar dina filter.
+                </p>
+              )}
             </>
           )}
         </div>
@@ -242,9 +253,7 @@ function MapPage() {
 
       {/* Platsbladet ligger utanför vyerna, så att det öppnas både från kartan
           och från listan. */}
-      {selectedPlace && (
-        <PlaceSheet place={selectedPlace} onClose={() => setSelectedPlace(null)} />
-      )}
+      {selectedPlace && <PlaceSheet place={selectedPlace} onClose={() => setSelectedPlace(null)} />}
 
       <FilterSheet
         open={sheetOpen}
