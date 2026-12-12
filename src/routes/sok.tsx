@@ -25,21 +25,21 @@ import {
   type SortMode,
 } from "@/lib/hander-store";
 import { searchProfiles, type Profile } from "@/lib/profiles";
+import { seoHead } from "@/lib/seo";
 import { useDesktop } from "@/lib/use-desktop";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/sok")({
-  head: () => ({
-    meta: [
-      { title: "Sök – Tagalong" },
-      {
-        name: "description",
-        content: "Sök efter event, aktiviteter, platser, adresser, kategorier och personer.",
-      },
-      { property: "og:title", content: "Sök – Tagalong" },
-      { property: "og:description", content: "Hitta exakt det du är sugen på ikväll." },
-    ],
-  }),
+  // Sökresultat ska inte indexeras (tunna sidor med samma innehåll), men
+  // länkarna till evenemangen får följas.
+  head: () =>
+    seoHead({
+      title: "Sök evenemang och platser – Tagalong",
+      description:
+        "Sök bland evenemang, aktiviteter, platser, adresser och kategorier i Stockholm.",
+      path: "/sok",
+      robots: "noindex, follow",
+    }),
   validateSearch: (search: Record<string, unknown>): { q?: string } => {
     const term = typeof search["q"] === "string" ? search["q"].trim() : "";
     return term ? { q: term } : {};
@@ -152,7 +152,12 @@ function SearchPage() {
     });
 
   const nothing =
-    query && !events.length && !places.length && !activities.length && !users.length && !cats.length;
+    query &&
+    !events.length &&
+    !places.length &&
+    !activities.length &&
+    !users.length &&
+    !cats.length;
 
   // Desktop (≥1024px): Utforska-vyn med sökfält, flikar och rutnät.
   const desktop = useDesktop();
