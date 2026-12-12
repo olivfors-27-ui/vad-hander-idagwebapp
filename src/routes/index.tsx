@@ -469,7 +469,7 @@ function Home() {
               <Link
                 to="/skapa-plan"
                 aria-label="Skapa en plan"
-                className="flex items-center gap-3 rounded-2xl border border-[#e7a057]/35 bg-[#FBEBDA] p-3.5 shadow-[0_8px_20px_-16px_rgba(231,160,87,0.35)] transition-transform active:scale-[0.99]"
+                className="flex items-center gap-3 rounded-2xl border border-[#e7a057]/35 bg-[#FBEBDA] p-3.5 shadow-[0_8px_20px_-16px_rgba(231,160,87,0.9)] transition-transform active:scale-[0.99]"
               >
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#e7a057] text-white shadow-[0_6px_14px_-6px_rgba(231,160,87,0.85)]">
                   <Users className="h-5 w-5" strokeWidth={2.6} />
